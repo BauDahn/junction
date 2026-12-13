@@ -38,7 +38,7 @@ export default function MatchCard({ card, eventId, sample = false }: { card: Fee
       ) : null}
       <View style={[rule, { paddingTop: space.sm, gap: space.xs }]}>
         <Text style={{ fontSize: font.caption, fontWeight: '700', color: colors.text }}>Why it fits</Text>
-        {card.why_match.slice(0, 3).map((why, i) => <Text key={i} numberOfLines={1} style={{ color: colors.text, fontSize: font.small }}>{why}</Text>)}
+        {card.why_match.slice(0, 3).map((why, i) => <Text key={i} style={{ color: colors.text, fontSize: font.small, lineHeight: 19 }}>{why}</Text>)}
       </View>
       {!sample && card.confidence < 0.5 ? <Text style={{ fontSize: font.caption, color: colors.textMuted }}>Partial data</Text> : null}
       {card.sources.length ? <Pressable accessibilityRole="link" accessibilityLabel={`${card.sources.length} sources, open dossier`} onPress={openDossier} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}><Text style={{ color: colors.textMuted, fontSize: font.caption }}>{card.sources.length} sources</Text></Pressable> : null}
