@@ -63,8 +63,8 @@ export default function EventWorkspace() {
   return (
     <Page>
       {back}
-      <View style={{ height: desktop ? 240 : 160, borderRadius: GRID_RADIUS, overflow: 'hidden', backgroundColor: colors.accentSoft, marginTop: space.sm, marginBottom: space.xl }}>
-        <EventCover event={event} />
+      <View style={{ height: desktop ? 192 : 136, borderRadius: GRID_RADIUS, overflow: 'hidden', backgroundColor: colors.accentSoft, marginTop: space.sm, marginBottom: space.xl }}>
+        <EventCover event={event} showName={false} />
       </View>
       <PageHeader title={event.name} subtitle={event.slogan}>
         <Text style={[{ fontSize: font.small, color: colors.textMuted }, tabularNums]}>{event.date} · {event.venue}, {event.city}</Text>
