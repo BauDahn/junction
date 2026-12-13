@@ -38,7 +38,7 @@ export function FavoritesReportButton() {
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement('a');
       anchor.href = url;
-      anchor.download = 'cala-match-favorites.pdf';
+      anchor.download = 'calado-favorites.pdf';
       anchor.click();
       URL.revokeObjectURL(url);
       setNotice(`Report downloaded.${notIncluded.length ? ` ${notIncluded.length} favorite${notIncluded.length === 1 ? '' : 's'} were not in Cala and were left out.` : ''}`);
