@@ -246,11 +246,11 @@ def build_feed(session_id, profile, mode, catalog, store, today=None):
     status = catalog.status()
     notes = []
     if not features or status and status.get("done", 0) < status.get("total", 0):
-        note = (f"Catalog is still loading: {status.get('done', 0)} of {status.get('total', 0)} profiled."
-                if status else "Catalog is still loading.")
+        note = (f"El catálogo se está cargando: {status.get('done', 0)} de {status.get('total', 0)} perfiles."
+                if status else "El catálogo se está cargando.")
         notes.append(note)
     if not any((normalized["sectors"], normalized["stage"], normalized["regions"], normalized["ticket"])):
-        notes.append("Add your sector, stage and region to get better matches.")
+        notes.append("Añade sector, etapa y región para afinar las coincidencias.")
     if not seeds:
-        notes.append("Your company is not in the graph yet: matches use your profile only.")
+        notes.append("Tu empresa aún no está en el grafo: solo se usa tu perfil.")
     return {"results": ordered, "note": " ".join(notes) or None}

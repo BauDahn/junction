@@ -98,10 +98,10 @@ def score_candidate(profile, candidate, *, today=None, weights=WEIGHTS):
     sectors = profile.get("sectors") or []; sr = [r for r in rounds if r.get("sector")]
     if not sectors: add("sector", None)
     elif sr:
-        n = sum(any(sector_match(r["sector"], s) for s in sectors) for r in sr); add("sector",n/len(sr),f"{n} of {len(sr)} tracked rounds in {sectors[0]}",[s for r in sr for s in r.get("sources",[])])
+        n = sum(any(sector_match(r["sector"], s) for s in sectors) for r in sr); add("sector",n/len(sr),f"{n} de {len(sr)} rondas registradas en {sectors[0]}",[s for r in sr for s in r.get("sources",[])])
     elif attr_ok and attrs.get("industries"):
         inds=attrs["industries"]; ok=any(sector_match(i,s) for i in inds for s in sectors); label=inds[0]
-        add("sector",float(ok),f"Operates in {label}" if ok else f"Operates in {label}, outside your sectors",attrs["sources"])
+        add("sector",float(ok),f"Opera en {label}" if ok else f"Opera en {label}, fuera de tus sectores",attrs["sources"])
     else: add("sector",None)
     stage_labels=list(dict.fromkeys(x for x in ([profile.get("stage")] + (profile.get("stages") or [])) if norm_stage(x)))
     stages={norm_stage(x) for x in stage_labels}
@@ -110,15 +110,15 @@ def score_candidate(profile, candidate, *, today=None, weights=WEIGHTS):
     if not stages: add("stage",None)
     elif not typed and feature_sources:
         vals=feats.get("stages") or []; hit=next((x for x in vals if norm_stage(x) in stages),None); label=hit or (vals[0] if vals else "")
-        value=float(hit is not None); text=(f"Invests at {label}" if candidate.get("type")=="investor" and hit else f"Stage: {label}" if hit else f"Stage: {label}, outside your target stage")
-        if _ai_tagged(attrs.get("ai_tagged"), "stages"): text += " (AI-tagged)"
+        value=float(hit is not None); text=(f"Invierte en {label}" if candidate.get("type")=="investor" and hit else f"Etapa: {label}" if hit else f"Etapa: {label}, fuera de tu objetivo")
+        if _ai_tagged(attrs.get("ai_tagged"), "stages"): text += " (etiquetado por IA)"
         add("stage",value,text,feature_sources)
     elif not typed: add("stage",None)
     elif candidate.get("type")=="startup":
-        latest=max(enumerate(typed),key=lambda p:(_year(p[1].get("year")) or -1,p[0]))[1]; st=norm_stage(_round_name(latest)); year=_year(latest.get("year")); add("stage",float(st in stages),f"Latest round: {_round_name(latest)}"+(f" ({year})" if year else ""),latest["sources"])
+        latest=max(enumerate(typed),key=lambda p:(_year(p[1].get("year")) or -1,p[0]))[1]; st=norm_stage(_round_name(latest)); year=_year(latest.get("year")); add("stage",float(st in stages),f"Última ronda: {_round_name(latest)}"+(f" ({year})" if year else ""),latest["sources"])
     else:
         counts=[sum(norm_stage(_round_name(r))==norm_stage(label) for r in typed) for label in stage_labels]; best=stage_labels[counts.index(max(counts))] if counts else stage_labels[0]
-        n=sum(norm_stage(_round_name(r)) in stages for r in typed); add("stage",n/len(typed),f"{n} of {len(typed)} tracked rounds at {best}",[s for r in typed for s in r.get("sources",[])])
+        n=sum(norm_stage(_round_name(r)) in stages for r in typed); add("stage",n/len(typed),f"{n} de {len(typed)} rondas registradas en {best}",[s for r in typed for s in r.get("sources",[])])
     regions=profile.get("regions") or []; located=[r for r in rounds if r.get("location")]
     if not regions: add("region",None)
     elif located:
@@ -131,19 +131,19 @@ def score_candidate(profile, candidate, *, today=None, weights=WEIGHTS):
         matched_value=max(selected_values, default=0)
         label=(country_of(selected) or selected) if matched_value==1 else selected
         count=exact if exact else partial_match
-        add("region",sum(vals)/len(vals),f"{count} of {len(vals)} tracked rounds in {label}",[s for r in located for s in r["sources"]])
+        add("region",sum(vals)/len(vals),f"{count} de {len(vals)} rondas registradas en {label}",[s for r in located for s in r["sources"]])
     elif attr_ok and (attrs.get("country") or attrs.get("hq")):
-        loc=attrs.get("country") or attrs.get("hq"); val=max(region_match(loc,x) for x in regions); add("region",val,f"Headquartered in {country_of(loc) or loc}",attrs["sources"])
+        loc=attrs.get("country") or attrs.get("hq"); val=max(region_match(loc,x) for x in regions); add("region",val,f"Sede en {country_of(loc) or loc}",attrs["sources"])
     else: add("region",None)
-    if signals[0]["value"] is not None and not rounds and _ai_tagged(attrs.get("ai_tagged"), "sectors"): signals[0]["text"] += " (AI-tagged)"
+    if signals[0]["value"] is not None and not rounds and _ai_tagged(attrs.get("ai_tagged"), "sectors"): signals[0]["text"] += " (etiquetado por IA)"
     bounds=ticket_bounds(profile.get("ticket")) or ticket_bounds(profile.get("ticket_range")); lo,hi=bounds or (None,None); amounts=[parse_amount(r.get("funding_amount")) for r in rounds]; amounts=[x for x in amounts if x]
     if (lo is None and hi is None): add("ticket",None)
     elif not amounts and feature_sources and isinstance(feats.get("amount"),dict) and (feats["amount"].get("min") is not None or feats["amount"].get("max") is not None):
         a=parse_amount(feats["amount"].get("min")); b=parse_amount(feats["amount"].get("max")); a=b if a is None else a; b=a if b is None else b
         lo,hi=(hi,lo) if lo is None else (lo,hi); lo,hi=(lo,lo) if hi is None else (lo,hi)
         overlap=not (b<lo or a>hi); near=min((abs(math.log10(x/y)) for x in (a,b) for y in (lo,hi) if x and y),default=1); value=1.0 if overlap else max(0,1-near)
-        typical=f"Typical round size {_fmt(a)}" if a==b else f"Typical round size {_fmt(a)}–{_fmt(b)}"
-        target=f"you are raising {_fmt(lo)}" if lo==hi else f"your range is {_fmt(lo)}–{_fmt(hi)}"
+        typical=f"Ronda típica de {_fmt(a)}" if a==b else f"Ronda típica de {_fmt(a)}–{_fmt(b)}"
+        target=f"levantas {_fmt(lo)}" if lo==hi else f"tu rango es {_fmt(lo)}–{_fmt(hi)}"
         add("ticket",value,f"{typical}; {target}",feature_sources)
     elif not amounts: add("ticket",None)
     else:
@@ -154,24 +154,24 @@ def score_candidate(profile, candidate, *, today=None, weights=WEIGHTS):
         a=parse_amount(typical[0].get("funding_amount")) if isinstance(typical,list) else typical[0]; b=parse_amount(typical[0].get("funding_amount")) if isinstance(typical,list) else typical[1]
         overlap=not (b<lo or a>hi); near=min((abs(math.log10(x/y)) for x in (a,b) for y in (lo,hi) if x and y),default=1)
         value=1.0 if overlap else max(0,1-near)
-        typical=f"Typical round size {_fmt(a)}" if a==b else f"Typical round size {_fmt(a)}–{_fmt(b)}"
-        target=f"you are raising {_fmt(lo)}" if lo==hi else f"your range is {_fmt(lo)}–{_fmt(hi)}"
+        typical=f"Ronda típica de {_fmt(a)}" if a==b else f"Ronda típica de {_fmt(a)}–{_fmt(b)}"
+        target=f"levantas {_fmt(lo)}" if lo==hi else f"tu rango es {_fmt(lo)}–{_fmt(hi)}"
         add("ticket",value,f"{typical}; {target}",[s for r in rounds if parse_amount(r.get("funding_amount")) for s in r["sources"]])
     years=[(r,_year(r.get("year"))) for r in rounds]; dated=[(r,y) for r,y in years if y is not None]; cutoff=today.year-2; recent=[(r,y) for r,y in dated if y>=cutoff]
     if not dated and feature_sources and isinstance(feats.get("activity"),dict) and feats["activity"].get("rounds_24m") is not None:
-        act=feats["activity"]; n=max(0,int(act["rounds_24m"])); led=act.get("led_24m"); txt=f"Led {led} and joined {max(0,n-int(led))} rounds in the last 24 months" if led is not None else f"{n} rounds in the last 24 months"
+        act=feats["activity"]; n=max(0,int(act["rounds_24m"])); led=act.get("led_24m"); txt=f"Ha liderado {led} rondas y participado en {max(0,n-int(led))} más en 24 meses" if led is not None else f"{n} rondas en los últimos 24 meses"
         add("activity",min(n,5)/5,txt,feature_sources)
     elif not dated: add("activity",None)
     else:
-        leads=sum(bool(r.get("is_lead")) for r,y in recent); n=len(recent); txt=(f"Led {leads} and joined {n-leads} rounds since {cutoff}" if any("is_lead" in r for r,y in recent) else f"{n} rounds since {cutoff}") if n else f"No tracked rounds since {cutoff}"
+        leads=sum(bool(r.get("is_lead")) for r,y in recent); n=len(recent); txt=(f"Ha liderado {leads} rondas y participado en {n-leads} más desde {cutoff}" if any("is_lead" in r for r,y in recent) else f"{n} rondas desde {cutoff}") if n else f"Sin rondas registradas desde {cutoff}"
         add("activity",min(n,5)/5,txt,[s for r,y in (recent or dated) for s in r["sources"]])
     distance=candidate.get("distance")
     if not profile.get("seeds"): add("closeness",None)
-    elif distance is None: add("closeness",0,"No path to your network in the explored graph")
+    elif distance is None: add("closeness",0,"Sin conexión con tu red en el grafo explorado")
     elif not candidate.get("distance_sources"): add("closeness",None)
     else:
         val=1 if distance<=1 else .6 if distance==2 else .3 if distance==3 else 0
-        txt="Directly connected to your network" if distance<=1 else f"{distance} hops from your network in the explored graph"
+        txt="Conectado directamente con tu red" if distance<=1 else f"A {distance} saltos de tu red en el grafo explorado"
         add("closeness",val,txt,candidate["distance_sources"])
     known=[s for s in signals if s["value"] is not None]; denom=sum(weights.values()); score=round(100*sum(s["weight"]*s["value"] for s in known)/sum(s["weight"] for s in known)) if known else 0
     why=sorted((s for s in known if s["value"]>0 and s["sources"]),key=lambda s:s["weight"]*s["value"],reverse=True)[:2]

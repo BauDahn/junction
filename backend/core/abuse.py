@@ -71,7 +71,7 @@ def enforce(request: Request, bucket: str, subject: str, default: int, period: i
     if count > _limit(f"{bucket.upper()}_LIMIT", default):
         retry = period - now % period
         logger.warning("request limited client=%s route=%s", subject, request.url.path)
-        raise HTTPException(429, "Too many requests. Please retry later.", headers={"Retry-After": str(retry)})
+        raise HTTPException(429, "Demasiadas peticiones. Prueba más tarde.", headers={"Retry-After": str(retry)})
 
 
 def daily(request: Request, bucket: str, subject: str, default: int):
@@ -79,7 +79,7 @@ def daily(request: Request, bucket: str, subject: str, default: int):
     count = _increment(f"abuse:v1:daily:{bucket}:{subject}:{day}", 90000)
     if count > _limit(f"{bucket.upper()}_DAILY_LIMIT", default):
         logger.warning("daily limit reached client=%s route=%s", subject, request.url.path)
-        raise HTTPException(429, "Daily request limit reached.", headers={"Retry-After": "86400"})
+        raise HTTPException(429, "Límite diario de peticiones alcanzado.", headers={"Retry-After": "86400"})
 
 
 def account_daily(request: Request, user):

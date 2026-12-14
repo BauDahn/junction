@@ -59,7 +59,7 @@ def test_detail_contract_sources_and_score_matches_feed(client):
     assert list(detail["rounds"][0]) == ["round_type", "amount", "date", "leads", "investors", "sources"]
     card = client.get("/api/feed", params={"session_id": session_id}).json()["items"][0]
     assert set(card) == {"id", "type", "name", "one_liner", "tags", "score", "confidence", "why_match", "sources"}
-    size = next(fact["value"] for fact in detail["facts"] if fact["label"] == "Typical round size")
+    size = next(fact["value"] for fact in detail["facts"] if fact["label"] == "Ronda típica")
     assert size == "1M–5M"
 
 
@@ -112,7 +112,7 @@ def test_graph_edges_without_sources_are_hidden_and_people_have_roles(client):
                     "sources": []})
     backend_app.app.dependency_overrides[get_graph] = lambda: graph
     detail = client.get("/api/entities/company").json()
-    assert detail["people"] == [{"id": "person", "name": "Person", "role": "Founder", "since": "2020"}]
+    assert detail["people"] == [{"id": "person", "name": "Person", "role": "Fundador", "since": "2020"}]
     assert detail["portfolio"] == [{"id": "portfolio", "name": "Portfolio"}]
 
 
@@ -179,10 +179,10 @@ def test_repeated_fact_labels_merge_values_and_unique_sources(client):
     }])
     facts = client.get("/api/entities/company").json()["facts"]
     by_label = {fact["label"]: fact for fact in facts}
-    assert by_label["Industry"]["value"] == "Hospitality And Tourism, Software And Services"
-    assert by_label["Industry"]["sources"] == [source_a, source_b]
-    assert by_label["Headquarters"]["value"] == "Spain"
-    assert by_label["Headquarters"]["sources"] == [source_a, source_b]
+    assert by_label["Industria"]["value"] == "Hospitality And Tourism, Software And Services"
+    assert by_label["Industria"]["sources"] == [source_a, source_b]
+    assert by_label["Sede"]["value"] == "Spain"
+    assert by_label["Sede"]["sources"] == [source_a, source_b]
     assert len(facts) == len(by_label)
 
 
@@ -230,9 +230,9 @@ def test_detail_single_typical_amount_and_activity_facts_are_strings(client):
     backend_app.app.dependency_overrides[get_catalog] = lambda: MemoryCatalog([feature])
     detail = client.get("/api/entities/fund").json()
     facts = {fact["label"]: fact["value"] for fact in detail["facts"]}
-    assert facts["Typical round size"] == "3M"
-    assert facts["Rounds in the last 24 months"] == "4"
-    assert facts["Rounds led in the last 24 months"] == "2"
+    assert facts["Ronda típica"] == "3M"
+    assert facts["Rondas en 24 meses"] == "4"
+    assert facts["Rondas lideradas en 24 meses"] == "2"
     assert all(isinstance(fact["value"], str) for fact in detail["facts"])
 
 
@@ -318,14 +318,14 @@ def test_unknown_company_detail_uses_sourced_cala_properties_and_round_cache(cli
     second = client.get(f"/api/entities/{entity_id}").json()
     assert first["description"] == "Useful summary"
     facts = {fact["label"]: fact["value"] for fact in first["facts"]}
-    assert facts == {"Website": "example.test", "Founded": "2020", "Stage": "Series A",
-                     "Total funding": "12000000 USD", "Employees": "51-100", "Industry": "Hospitality",
-                     "Headquarters": "Spain", "Status": "Active"}
+    assert facts == {"Web": "example.test", "Fundada": "2020", "Etapa": "Series A",
+                     "Financiación total": "12000000 USD", "Empleados": "51-100", "Industria": "Hospitality",
+                     "Sede": "Spain", "Estado": "Active"}
     assert len(first["rounds"]) == 1
     assert first["rounds"][0]["round_type"] == "Series A"
     assert first["rounds"][0]["amount"] == "12000000 USD"
     assert first["rounds"][0]["date"] == "2024-06-01"
-    assert first["people"] == [{"id": "person-live", "name": "A. Founder", "role": "Founder"}]
+    assert first["people"] == [{"id": "person-live", "name": "A. Founder", "role": "Fundador"}]
     assert all(fact["sources"] for fact in first["facts"])
     assert first["rounds"][0]["sources"] and first["loaded_at"]
     assert second["facts"] == first["facts"] and second["rounds"] == first["rounds"]
@@ -336,7 +336,7 @@ def test_detail_live_cala_request_error_is_502(client):
     backend_app.app.dependency_overrides[get_cala] = lambda: LiveCala(fail=True)
     response = client.get("/api/entities/33333333-3333-4333-8333-333333333333")
     assert response.status_code == 502
-    assert response.json()["error"]["message"] == "Cala request failed."
+    assert response.json()["error"]["message"] == "La petición a Cala ha fallado."
 
 
 def test_detail_live_entity_unknown_and_timeout(client, monkeypatch):
@@ -352,7 +352,7 @@ def test_detail_live_entity_unknown_and_timeout(client, monkeypatch):
     monkeypatch.setattr("api.routes.asyncio.wait_for", lambda coro, timeout: real_wait_for(coro, timeout=0.01))
     response = client.get("/api/entities/55555555-5555-4555-8555-555555555555")
     assert response.status_code == 504
-    assert response.json()["error"]["message"] == "Cala did not answer in time."
+    assert response.json()["error"]["message"] == "Cala no ha respondido a tiempo."
 
 
 def test_stats_catalog_counts_status_and_optional_cala(tmp_path, monkeypatch):

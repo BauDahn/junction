@@ -42,7 +42,7 @@ def get_cala():
 
 def _session(session_id):
     if not store.session_exists(session_id):
-        raise HTTPException(404, "Session not found.")
+        raise HTTPException(404, "Sesión no encontrada.")
 
 
 def _recommendation_is_recent(previous):
@@ -65,15 +65,15 @@ async def preview_transcription(request: Request, transcriber=Depends(get_transc
     allowed = {".m4a", ".webm", ".wav", ".mp3", ".ogg"}
     content_types = {"audio/mp4", "audio/x-m4a", "audio/webm", "audio/wav", "audio/x-wav", "audio/mpeg", "audio/ogg", "application/ogg"}
     if not hasattr(audio, "read") or not hasattr(audio, "filename"):
-        raise HTTPException(415, "Unsupported audio format.")
+        raise HTTPException(415, "Formato de audio no admitido.")
     suffix = Path(audio.filename or "").suffix.lower()
     if suffix not in allowed and audio.content_type not in content_types:
-        raise HTTPException(415, "Unsupported audio format.")
+        raise HTTPException(415, "Formato de audio no admitido.")
     data = await audio.read(10 * 1024 * 1024 + 1)
     if not data:
-        raise HTTPException(422, "Audio could not be understood.")
+        raise HTTPException(422, "No se ha entendido el audio.")
     if len(data) > 10 * 1024 * 1024:
-        raise HTTPException(413, "Audio must be 10 MB or smaller.")
+        raise HTTPException(413, "El audio no puede pasar de 10 MB.")
     fd, filename = tempfile.mkstemp(prefix="transcribe-preview-", suffix=suffix if suffix in allowed else ".audio")
     path = Path(filename)
     try:
@@ -87,14 +87,14 @@ async def preview_transcription(request: Request, transcriber=Depends(get_transc
             result = await transcriber(path, **kwargs)
         except Exception as exc:
             if "not configured" in str(exc).lower():
-                raise HTTPException(503, "Transcription is not configured.") from exc
-            raise HTTPException(502, "Audio transcription failed.") from exc
+                raise HTTPException(503, "La transcripción no está configurada.") from exc
+            raise HTTPException(502, "No se ha podido transcribir el audio.") from exc
         transcript = str(result.get("transcript") or result.get("text") or "").strip()
         text = str(result.get("text") or transcript).strip()
         if not transcript or not text:
-            raise HTTPException(422, "Audio could not be understood.")
+            raise HTTPException(422, "No se ha entendido el audio.")
         if result.get("duration_s", 0) > 120:
-            raise HTTPException(413, "Audio must be 2 minutes or shorter.")
+            raise HTTPException(413, "El audio no puede durar más de 2 minutos.")
         return {"transcript": transcript, "text": text}
     finally:
         path.unlink(missing_ok=True)
@@ -116,9 +116,9 @@ async def _process_text(session_id, text, llm, cala, transcript=None, context=No
     except Exception as exc:
         if exc.__class__.__name__ == "CalaBudgetExceeded":
             logger.warning("Cala call cap reached client=session route=/api/sessions/{session_id}/messages")
-            raise HTTPException(503, "Cala call cap reached.") from exc
+            raise HTTPException(503, "Se ha alcanzado el límite de llamadas a Cala.") from exc
         logger.exception("chat: failed to process message")
-        raise HTTPException(502, "The model did not respond. Please try again.") from exc
+        raise HTTPException(502, "El modelo no ha respondido. Inténtalo de nuevo.") from exc
     store.add_message(user)
     store.add_message(reply)
     if profile is not None:
@@ -153,15 +153,15 @@ async def post_message(session_id: str, request: Request, llm=Depends(get_llm), 
         form = await request.form()
         audio = form.get("audio")
         if not hasattr(audio, "read") or not hasattr(audio, "filename"):
-            raise HTTPException(415, "Unsupported audio format.")
+            raise HTTPException(415, "Formato de audio no admitido.")
         allowed = {".m4a", ".webm", ".wav", ".mp3", ".ogg"}
         content_types = {"audio/mp4", "audio/x-m4a", "audio/webm", "audio/wav", "audio/x-wav", "audio/mpeg", "audio/ogg", "application/ogg"}
         suffix = Path(audio.filename or "").suffix.lower()
         if suffix not in allowed and audio.content_type not in content_types:
-            raise HTTPException(415, "Unsupported audio format.")
+            raise HTTPException(415, "Formato de audio no admitido.")
         data = await audio.read(10 * 1024 * 1024 + 1)
         if len(data) > 10 * 1024 * 1024:
-            raise HTTPException(413, "Audio must be 10 MB or smaller.")
+            raise HTTPException(413, "El audio no puede pasar de 10 MB.")
         fd, filename = tempfile.mkstemp(prefix="chat-audio-", suffix=suffix if suffix in allowed else ".audio")
         path = Path(filename)
         try:
@@ -178,14 +178,14 @@ async def post_message(session_id: str, request: Request, llm=Depends(get_llm), 
                 result = await transcriber(path, hint=hint, **({"mime": mime} if "mime" in parameters or any(p.kind == p.VAR_KEYWORD for p in parameters.values()) else {}))
             except Exception as exc:
                 if "not configured" in str(exc).lower():
-                    raise HTTPException(503, "Transcription is not configured.") from exc
+                    raise HTTPException(503, "La transcripción no está configurada.") from exc
                 logger.exception("chat: failed to transcribe %s (%s, %d bytes)", audio.filename, audio.content_type, len(data))
-                raise HTTPException(502, "Audio transcription failed.") from exc
+                raise HTTPException(502, "No se ha podido transcribir el audio.") from exc
             text = result.get("text", "").strip()
             if not text:
-                raise HTTPException(422, "Audio could not be understood.")
+                raise HTTPException(422, "No se ha entendido el audio.")
             if result.get("duration_s", 0) > 120:
-                raise HTTPException(413, "Audio must be 2 minutes or shorter.")
+                raise HTTPException(413, "El audio no puede durar más de 2 minutos.")
             transcript = result.get("transcript") or text
             return await _process_text(session_id, text, llm, cala, transcript=transcript)
         finally:
@@ -193,17 +193,17 @@ async def post_message(session_id: str, request: Request, llm=Depends(get_llm), 
     try:
         payload = await request.json()
     except ValueError:
-        raise HTTPException(400, "Body must be JSON with a text field.")
+        raise HTTPException(400, "El cuerpo debe ser JSON con un campo text.")
     text = payload.get("text", "") if isinstance(payload, dict) else ""
     if not isinstance(text, str) or not text.strip():
-        raise HTTPException(400, "Text must not be empty.")
+        raise HTTPException(400, "El texto no puede estar vacío.")
     if len(text) > 4000:
-        raise HTTPException(413, "Text must be 4000 characters or fewer.")
+        raise HTTPException(413, "El texto no puede pasar de 4000 caracteres.")
     if len(text) > 500:
-        raise HTTPException(422, "Text must be 500 characters or fewer.")
+        raise HTTPException(422, "El texto no puede pasar de 500 caracteres.")
     context = payload.get("context") if isinstance(payload, dict) else None
     if context is not None and (not isinstance(context, dict) or ("journal_item_id" in context and not isinstance(context["journal_item_id"], str))):
-        raise HTTPException(400, "Invalid context.")
+        raise HTTPException(400, "Contexto no válido.")
     return await _process_text(session_id, text.strip(), llm, cala, context=context)
 
 

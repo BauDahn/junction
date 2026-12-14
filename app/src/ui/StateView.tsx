@@ -79,7 +79,7 @@ export default function StateView({
           fontWeight: '600',
         }}
       >
-        {title ?? (err ? 'Something went wrong' : 'Nothing here yet')}
+        {title ?? (err ? 'Algo ha fallado' : 'Aún no hay nada')}
       </Text>
       {message ? (
         <Text

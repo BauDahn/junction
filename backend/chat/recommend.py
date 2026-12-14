@@ -75,7 +75,7 @@ async def _cards(kind, result, llm, profile):
     system = ("Turn a research answer into up to five cards for a startup founder. " + KIND_RULES[kind] + " "
               "Use only facts stated in the answer; skip entities that do not match the card type. "
               "Write subtitle and reason for the founder, as plain statements (never 'the answer says' or 'the text'), "
-              "in the same language as founder_startup.one_liner. Never include names listed in exclude_names. "
+              "in Spanish (Castilian). Never include names listed in exclude_names. "
               "Cite source_ids from the numbered source list (1-based) that support each card.")
     response = await llm.complete_json(system, prompt, SCHEMA)
     output, dropped = [], 0

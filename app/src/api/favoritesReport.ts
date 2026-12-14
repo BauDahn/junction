@@ -16,7 +16,7 @@ export async function requestFavoritesReport(
   opts: FavoritesReportOptions = {},
 ): Promise<{ blob: Blob; notIncluded: string[] }> {
   if (process.env.EXPO_PUBLIC_MOCK === '1') {
-    throw new ApiError('mock_unavailable', 'The PDF report needs the live backend.', 503);
+    throw new ApiError('mock_unavailable', 'El informe PDF necesita el servidor en marcha.', 503);
   }
 
   const ids = [...new Set(entityIds)].slice(0, 10);
@@ -44,26 +44,26 @@ export async function requestFavoritesReport(
       });
     } catch (error) {
       if (controller.signal.aborted || (error instanceof Error && error.name === 'AbortError')) {
-        throw new ApiError('report_timeout', 'The report took too long. Try again.', 504);
+        throw new ApiError('report_timeout', 'El informe ha tardado demasiado. Inténtalo de nuevo.', 504);
       }
-      throw new ApiError('network_error', 'Cannot reach the server.', 0);
+      throw new ApiError('network_error', 'No se puede conectar con el servidor.', 0);
     }
 
     if (!response.ok) {
       const body: unknown = await response.json().catch(() => null);
       const payload = body as { error?: { code?: string; message?: string } } | null;
       const stateMessages: Record<number, string> = {
-        401: 'Sign in to download the report.',
-        422: 'Some favorites are not valid Cala entities.',
-        429: 'Too many reports. Try again in a minute.',
-        404: 'None of your favorites were found in Cala.',
-        503: 'Cala reached its daily call limit. Try again later.',
-        502: 'Cala could not load your favorites right now.',
-        504: 'The report took too long. Try again.',
+        401: 'Entra en tu cuenta para descargar el informe.',
+        422: 'Algún favorito no es una empresa válida de Cala.',
+        429: 'Demasiados informes. Prueba en un minuto.',
+        404: 'Ninguno de tus favoritos está en Cala.',
+        503: 'Cala ha llegado a su límite diario. Prueba más tarde.',
+        502: 'Cala no puede cargar tus favoritos ahora mismo.',
+        504: 'El informe ha tardado demasiado. Inténtalo de nuevo.',
       };
       throw new ApiError(
         payload?.error?.code ?? 'http_error',
-        stateMessages[response.status] ?? payload?.error?.message ?? `Request failed (${response.status}).`,
+        stateMessages[response.status] ?? payload?.error?.message ?? `La petición ha fallado (${response.status}).`,
         response.status,
       );
     }
@@ -73,9 +73,9 @@ export async function requestFavoritesReport(
       blob = await response.blob();
     } catch (error) {
       if (controller.signal.aborted || (error instanceof Error && error.name === 'AbortError')) {
-        throw new ApiError('report_timeout', 'The report took too long. Try again.', 504);
+        throw new ApiError('report_timeout', 'El informe ha tardado demasiado. Inténtalo de nuevo.', 504);
       }
-      throw new ApiError('network_error', 'Cannot reach the server.', 0);
+      throw new ApiError('network_error', 'No se puede conectar con el servidor.', 0);
     }
     const notIncludedHeader = response.headers.get('X-Favorites-Not-Included') ?? '';
     const notIncluded = notIncludedHeader.split(',').map((id) => id.trim()).filter(Boolean);

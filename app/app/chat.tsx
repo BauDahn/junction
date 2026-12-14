@@ -35,15 +35,15 @@ type ChatMessage = Message & {
   retryAudio?: Blob | MobileFile;
 };
 
-const BACKEND_ERROR = 'Could not reach the backend. Check your connection and try again.';
+const BACKEND_ERROR = 'No se ha podido conectar con el servidor. Revisa la conexión e inténtalo de nuevo.';
 
 function formatError(error: unknown, fallback = BACKEND_ERROR): string {
   if (error instanceof ApiError) {
-    if (error.status === 503) return 'Voice transcription is unavailable right now.';
-    if (error.status >= 500) return 'The server could not complete this request. Try again.';
-    if (error.status === 413) return 'Message or audio exceeds the maximum allowed size.';
-    if (error.status === 422) return 'Could not process the audio. Try speaking clearly or typing instead.';
-    if (error.status === 415) return 'Unsupported audio format.';
+    if (error.status === 503) return 'La transcripción de voz no está disponible ahora mismo.';
+    if (error.status >= 500) return 'El servidor no ha podido completar la petición. Inténtalo de nuevo.';
+    if (error.status === 413) return 'El mensaje o el audio superan el tamaño máximo.';
+    if (error.status === 422) return 'No se ha podido procesar el audio. Habla claro o escribe el mensaje.';
+    if (error.status === 415) return 'Formato de audio no admitido.';
     return error.message || fallback;
   }
   if (error instanceof Error) {
@@ -148,7 +148,7 @@ export default function ChatScreen() {
       const pending: ChatMessage = optimistic ?? {
         id: `pending-${Date.now()}`,
         role: 'user',
-        text: text ?? 'Voice message',
+        text: text ?? 'Mensaje de voz',
         created_at: new Date().toISOString(),
       };
       if (!optimistic) {
@@ -207,7 +207,7 @@ export default function ChatScreen() {
         await recorder.stop();
         setRecording(false);
         const uri = recorder.uri;
-        if (!uri) throw new Error('Recording could not be saved.');
+        if (!uri) throw new Error('No se ha podido guardar la grabación.');
         if (Platform.OS === 'web') {
           const blob = await fetch(uri).then((response) => response.blob());
           await transmit(undefined, blob);
@@ -216,7 +216,7 @@ export default function ChatScreen() {
         }
       } catch (e) {
         setRecording(false);
-        setError(formatError(e, 'Could not send audio.'));
+        setError(formatError(e, 'No se ha podido enviar el audio.'));
       } finally {
         stoppingRecording.current = false;
       }
@@ -227,7 +227,7 @@ export default function ChatScreen() {
     try {
       const permission = await requestRecordingPermissionsAsync();
       if (!permission.granted) {
-        setError('Microphone permission is required to record voice messages.');
+        setError('Hace falta permiso de micrófono para grabar mensajes de voz.');
         return;
       }
       await recorder.prepareToRecordAsync();
@@ -236,7 +236,7 @@ export default function ChatScreen() {
       setRecordingSeconds(0);
       setRecording(true);
     } catch (e) {
-      setError(formatError(e, 'Could not start recording.'));
+      setError(formatError(e, 'No se ha podido empezar a grabar.'));
     }
   }
 
@@ -252,13 +252,13 @@ export default function ChatScreen() {
           <View style={s.userBubble}>
             {item.transcript ? (
               <>
-                <Text style={s.transcriptLabel}>Transcript</Text>
+                <Text style={s.transcriptLabel}>Transcripción</Text>
                 <Text style={s.userText}>{item.transcript}</Text>
               </>
             ) : (
               <Text style={s.userText}>{item.text}</Text>
             )}
-            {item.pending ? <Text style={s.pending}>Sending…</Text> : null}
+            {item.pending ? <Text style={s.pending}>Enviando…</Text> : null}
           </View>
           {item.error ? (
             <View style={s.retryRow}>
@@ -271,7 +271,7 @@ export default function ChatScreen() {
                   void transmit(item.retryText, item.retryAudio, item)
                 }
               >
-                <Text style={s.retry}>Retry</Text>
+                <Text style={s.retry}>Reintentar</Text>
               </Pressable>
             </View>
           ) : null}
@@ -285,12 +285,12 @@ export default function ChatScreen() {
         {item.text ? <Text style={s.assistantText}>{item.text}</Text> : null}
         {standaloneSources.length ? (
           <View style={s.sourceList}>
-            <Text style={s.sourceHeading}>Sources</Text>
+            <Text style={s.sourceHeading}>Fuentes</Text>
             {standaloneSources.map((source, index) => (
               <Pressable
                 key={`${source.url}-${index}`}
                 accessibilityRole="link"
-                accessibilityLabel={`Source: ${source.name}`}
+                accessibilityLabel={`Fuente: ${source.name}`}
                 onPress={() => {
                   if (source.url) void Linking.openURL(source.url);
                 }}
@@ -324,22 +324,22 @@ export default function ChatScreen() {
     >
       <View style={s.frame}>
         <View style={s.header}>
-          <Text style={s.subtitle}>{isDemo() ? 'Demo: answers come from fictional sample data.' : 'Every fact and figure is grounded in Cala sources.'}</Text>
+          <Text style={s.subtitle}>{isDemo() ? 'Demo: las respuestas salen de datos inventados de ejemplo.' : 'Cada dato y cifra se apoya en fuentes de Cala.'}</Text>
         </View>
 
         {loading ? (
           <View style={s.stateWrap}>
-            <StateView kind="loading" title="Loading conversation…" />
+            <StateView kind="loading" title="Cargando conversación…" />
           </View>
         ) : loadError && !sessionId ? (
           <View style={s.stateWrap}>
             <StateView
               kind="error"
-              title="Could not load conversation"
+              title="No se ha podido cargar la conversación"
               message={loadError}
               action={
                 <Button
-                  label="Try again"
+                  label="Reintentar"
                   variant="secondary"
                   onPress={() => void loadConversation()}
                 />
@@ -358,9 +358,9 @@ export default function ChatScreen() {
             }}
             ListEmptyComponent={
               <View style={s.emptyWrap}>
-                <Text style={s.emptyTitle}>Ask about investors, rounds, or claims</Text>
+                <Text style={s.emptyTitle}>Pregunta por inversores, rondas o afirmaciones</Text>
                 <Text style={s.emptyBody}>
-                  {isDemo() ? 'Answers come from fictional sample data.' : 'Answers pull structured records and citations directly from Cala.'}
+                  {isDemo() ? 'Las respuestas salen de datos inventados de ejemplo.' : 'Las respuestas usan datos y citas directamente de Cala.'}
                 </Text>
               </View>
             }
@@ -368,7 +368,7 @@ export default function ChatScreen() {
               sending ? (
                 <View style={s.thinkingRow}>
                   <ActivityIndicator size="small" color={colors.textMuted} />
-                  <Text style={s.thinkingText}>Checking Cala sources…</Text>
+                  <Text style={s.thinkingText}>Consultando fuentes de Cala…</Text>
                 </View>
               ) : null
             }
@@ -377,9 +377,9 @@ export default function ChatScreen() {
 
         {recommendationsReady ? (
           <View style={s.notice}>
-            <Text style={s.noticeText}>Recommendations updated.</Text>
+            <Text style={s.noticeText}>Recomendaciones actualizadas.</Text>
             <Link href="/perfil" style={s.noticeLink}>
-              View profile
+              Ver perfil
             </Link>
           </View>
         ) : null}
@@ -393,18 +393,18 @@ export default function ChatScreen() {
         <View style={s.composer}>
           <View style={s.inputWrap}>
             {recording ? (
-              <Text style={s.recording}>Recording {clock}</Text>
+              <Text style={s.recording}>Grabando {clock}</Text>
             ) : (
               <TextInput
                 value={draft}
                 onChangeText={setDraft}
-                placeholder="Ask about investors, rounds, or claims…"
+                placeholder="Pregunta por inversores, rondas o afirmaciones…"
                 placeholderTextColor={colors.textFaint}
                 multiline
                 maxLength={4000}
                 editable={Boolean(sessionId) && !loading}
                 style={s.input}
-                accessibilityLabel="Message"
+                accessibilityLabel="Mensaje"
                 onSubmitEditing={() => void submitText()}
                 onKeyPress={(event) => {
                   const native = event.nativeEvent as { key?: string; shiftKey?: boolean };
@@ -418,7 +418,7 @@ export default function ChatScreen() {
           </View>
 
           {isDemo() ? null : <Pressable
-            accessibilityLabel={recording ? 'Stop and send recording' : 'Record voice message'}
+            accessibilityLabel={recording ? 'Parar y enviar la grabación' : 'Grabar mensaje de voz'}
             accessibilityRole="button"
             disabled={!canRecord}
             style={[
@@ -429,19 +429,19 @@ export default function ChatScreen() {
             onPress={() => void toggleRecording()}
           >
             <Text style={[s.voiceButtonText, recording && s.recordingButtonText]}>
-              {recording ? 'Stop' : 'Voice'}
+              {recording ? 'Parar' : 'Voz'}
             </Text>
           </Pressable>}
 
           {!recording ? (
             <Pressable
-              accessibilityLabel="Send message"
+              accessibilityLabel="Enviar mensaje"
               accessibilityRole="button"
               disabled={!canSend}
               style={[s.sendButton, !canSend && s.disabled]}
               onPress={() => void submitText()}
             >
-              <Text style={s.sendButtonText}>Send</Text>
+              <Text style={s.sendButtonText}>Enviar</Text>
             </Pressable>
           ) : null}
         </View>

@@ -102,7 +102,7 @@ def test_evidence_scales_low_deal_count_but_caps_at_nine_and_preserves_inputs():
     many = apply_evidence(base, {**candidate, "deals": 15})
     assert one["score"] < nine["score"]
     assert one["signals"][-1]["value"] == pytest.approx(0.6 + 0.4 / 3.321928094887362)
-    assert "Based on 1 tracked deal(s)" in one["why_match"][-1]["text"]
+    assert "Basado en 1 operación registrada" in one["why_match"][-1]["text"]
     assert nine["score"] == base["score"]
     assert many["score"] == base["score"]
     assert not any(signal["signal"] == "evidence" for signal in nine["signals"] + many["signals"])
@@ -114,7 +114,7 @@ def test_pool_evidence_appears_in_feed_card_and_entity_detail():
     feed = build_feed("user", {"sector": "Fintech", "location": "Finland"}, "raising", catalog, graph)
     row = next(item for item in feed["results"] if item["id"] == "portfolio-only")
     card = _feedcard(row)
-    evidence_text = "Based on 1 tracked deal(s) with Slush attendees; score scaled to 0.72"
+    evidence_text = "Basado en 1 operación registrada con empresas del catálogo de Slush; puntuación ajustada a 0.72"
     assert evidence_text in card["why_match"]
 
     detail = candidate_for_entity("portfolio-only", "user", {"sector": "Fintech", "location": "Finland"},

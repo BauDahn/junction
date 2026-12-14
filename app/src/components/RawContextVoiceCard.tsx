@@ -60,7 +60,7 @@ export default function RawContextVoiceCard() {
       setSavedRawText(data.text);
       dirtyRef.current = false;
     } catch (loadFailure) {
-      setLoadError(loadFailure instanceof Error ? loadFailure.message : 'Could not load context.');
+      setLoadError(loadFailure instanceof Error ? loadFailure.message : 'No se ha podido cargar el contexto.');
     } finally {
       loadedOnceRef.current = true;
       if (!silent) setLoading(false);
@@ -85,13 +85,13 @@ export default function RawContextVoiceCard() {
     try {
       await recorder.stop();
       const uri = recorder.uri;
-      if (!uri) throw new Error('Could not access the recording.');
+      if (!uri) throw new Error('No se ha podido acceder a la grabación.');
       const audio = Platform.OS === 'web'
         ? await fetch(uri).then((response) => response.blob())
         : { uri, name: 'voice-note.m4a', mimeType: 'audio/m4a' };
       setPreview(await transcribePreview(audio, elapsed));
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Audio transcription failed. Please try again.');
+      setError(failure instanceof Error ? failure.message : 'No se ha podido transcribir el audio. Inténtalo de nuevo.');
     } finally {
       setBusy('');
     }
@@ -115,7 +115,7 @@ export default function RawContextVoiceCard() {
     setSpeechActive(false);
     try {
       const permission = await requestRecordingPermissionsAsync();
-      if (!permission.granted) throw new Error('Microphone permission is required to record.');
+      if (!permission.granted) throw new Error('Hace falta permiso de micrófono para grabar.');
       await recorder.prepareToRecordAsync();
       recorder.record();
       recordingStartedAt.current = Date.now();
@@ -129,7 +129,7 @@ export default function RawContextVoiceCard() {
       const recognition = new SpeechRecognition();
       recognition.continuous = true;
       recognition.interimResults = true;
-      recognition.lang = 'en-US';
+      recognition.lang = 'es-ES';
       recognition.onresult = (event) => {
         let finalText = '';
         let interimText = '';
@@ -151,7 +151,7 @@ export default function RawContextVoiceCard() {
         setSpeechActive(false);
       }
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Could not start recording.');
+      setError(failure instanceof Error ? failure.message : 'No se ha podido empezar a grabar.');
       setRecording(false);
     }
   };
@@ -169,15 +169,15 @@ export default function RawContextVoiceCard() {
       setRawText(result.text);
       setSavedRawText(result.text);
       dirtyRef.current = false;
-      setNotice('Context saved and profile updated');
+      setNotice('Contexto guardado y perfil actualizado');
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Could not save context.');
+      setError(failure instanceof Error ? failure.message : 'No se ha podido guardar el contexto.');
     } finally { setBusy(''); }
   };
 
   const uploadPdf = async (file: UploadFile) => {
-    if ((file.size ?? 0) === 0) { setError('The PDF is empty.'); return; }
-    if ((file.size ?? 0) > MAX_PDF_BYTES) { setError('PDF must be 20 MB or smaller.'); return; }
+    if ((file.size ?? 0) === 0) { setError('El PDF está vacío.'); return; }
+    if ((file.size ?? 0) > MAX_PDF_BYTES) { setError('El PDF no puede pasar de 20 MB.'); return; }
     setBusy('pdf');
     setError('');
     setNotice('');
@@ -190,12 +190,12 @@ export default function RawContextVoiceCard() {
       const response = await authFetch(`${baseUrl}/api/sessions/${encodeURIComponent(sessionId)}/context/pdf`, { method: 'POST', body: form });
       if (!response.ok) {
         const body = await response.json().catch(() => null);
-        throw new ApiError(body?.error?.code || 'upload_error', body?.error?.message || body?.detail || 'Could not analyze this PDF.', response.status);
+        throw new ApiError(body?.error?.code || 'upload_error', body?.error?.message || body?.detail || 'No se ha podido analizar este PDF.', response.status);
       }
       await load(true);
-      setNotice('Pitch deck analyzed and added to context');
+      setNotice('Pitch deck analizado y añadido al contexto');
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Could not upload the PDF.');
+      setError(failure instanceof Error ? failure.message : 'No se ha podido subir el PDF.');
     } finally { setBusy(''); }
   };
 
@@ -230,29 +230,29 @@ export default function RawContextVoiceCard() {
 
   return (
     <View style={styles.container}>
-      {loading ? <View accessibilityLabel="Loading context" style={styles.skeleton} /> : loadError ? (
+      {loading ? <View accessibilityLabel="Cargando contexto" style={styles.skeleton} /> : loadError ? (
         <View style={styles.container}>
           <Text style={styles.errorText}>{loadError}</Text>
-          <Pressable accessibilityRole="button" onPress={() => void load()} style={buttonBase}><Text style={styles.buttonText}>Retry</Text></Pressable>
+          <Pressable accessibilityRole="button" onPress={() => void load()} style={buttonBase}><Text style={styles.buttonText}>Reintentar</Text></Pressable>
         </View>
       ) : (
         <>
-          <TextInput accessibilityLabel="Matching context" multiline maxLength={8000} value={rawText} onChangeText={(text) => { setRawText(text); dirtyRef.current = text !== savedRawText; }} placeholder="Tell us about your startup, goals, and what you are looking for." placeholderTextColor={colors.textFaint} style={styles.textInput} />
+          <TextInput accessibilityLabel="Contexto para el ranking" multiline maxLength={8000} value={rawText} onChangeText={(text) => { setRawText(text); dirtyRef.current = text !== savedRawText; }} placeholder="Cuéntanos tu startup o fondo, tus objetivos y qué buscas." placeholderTextColor={colors.textFaint} style={styles.textInput} />
           <View style={styles.row}>
             <Text style={[{ color: colors.textFaint, fontSize: font.caption }, tabularNums]}>{rawText.length} / 8000</Text>
             <Pressable accessibilityRole="button" disabled={!!busy || rawText.length > 8000} onPress={() => void saveContext()} style={[styles.button, styles.primaryButton, { opacity: busy || rawText.length > 8000 ? 0.5 : 1 }]}>
-              <Text style={styles.primaryButtonText}>{busy === 'save' ? 'Saving...' : 'Save context'}</Text>
+              <Text style={styles.primaryButtonText}>{busy === 'save' ? 'Guardando...' : 'Guardar contexto'}</Text>
             </Pressable>
           </View>
         </>
       )}
 
-      {isDemo() ? <Text style={styles.mutedText}>Edit the text and save it to see the matches change. Voice notes and pitch-deck upload need an account.</Text> : <View style={styles.actions}>
+      {isDemo() ? <Text style={styles.mutedText}>Edita el texto y guárdalo para ver cómo cambian las coincidencias. Las notas de voz y el pitch deck necesitan cuenta.</Text> : <View style={styles.actions}>
         <Pressable accessibilityRole="button" disabled={!!busy || recording} onPress={() => void pickPdf()} style={[styles.button, { flexGrow: 1 }]}>
-          <Feather name="file-text" size={16} color={colors.text} /><Text style={styles.buttonText}>Upload pitch deck (PDF)</Text>
+          <Feather name="file-text" size={16} color={colors.text} /><Text style={styles.buttonText}>Subir pitch deck (PDF)</Text>
         </Pressable>
         <Pressable accessibilityRole="button" disabled={!!busy} onPress={() => recording ? void stopRecording() : void startRecording()} style={[styles.button, { flexGrow: 1, backgroundColor: recording ? colors.dangerSoft : colors.surface, borderColor: recording ? colors.danger : colors.border }]}>
-          <Feather name={recording ? 'square' : 'mic'} size={16} color={recording ? colors.danger : colors.text} /><Text style={[styles.buttonText, recording ? { color: colors.danger } : null]}>{recording ? 'Stop recording' : 'Record voice note'}</Text>
+          <Feather name={recording ? 'square' : 'mic'} size={16} color={recording ? colors.danger : colors.text} /><Text style={[styles.buttonText, recording ? { color: colors.danger } : null]}>{recording ? 'Parar grabación' : 'Grabar nota de voz'}</Text>
         </Pressable>
       </View>}
       {Platform.OS === 'web' ? <input ref={inputRef} type="file" accept="application/pdf" style={{ display: 'none' }} onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadPdf(file); event.currentTarget.value = ''; }} /> : null}
@@ -260,29 +260,29 @@ export default function RawContextVoiceCard() {
       {recording ? (
         <>
           {speechActive ? (
-            <View style={styles.liveBox}><Text style={styles.title}>Live preview (browser)</Text><Text style={styles.body}>{liveTranscript || 'Listening... speak into your microphone.'}</Text></View>
-          ) : <Text style={styles.mutedText}>Recording audio...</Text>}
+            <View style={styles.liveBox}><Text style={styles.title}>Vista previa (navegador)</Text><Text style={styles.body}>{liveTranscript || 'Escuchando... habla al micrófono.'}</Text></View>
+          ) : <Text style={styles.mutedText}>Grabando audio...</Text>}
           <Text style={[styles.timer, tabularNums]}>{String(Math.floor(seconds / 60)).padStart(2, '0')}:{String(seconds % 60).padStart(2, '0')} / 02:00</Text>
         </>
       ) : null}
-      {busy === 'transcribe' ? <Text style={styles.mutedText}>Transcribing audio...</Text> : null}
-      {busy === 'pdf' ? <Text style={styles.mutedText}>Analyzing pitch deck...</Text> : null}
+      {busy === 'transcribe' ? <Text style={styles.mutedText}>Transcribiendo audio...</Text> : null}
+      {busy === 'pdf' ? <Text style={styles.mutedText}>Analizando el pitch deck...</Text> : null}
       {preview && !recording ? (
         <View style={styles.previewBox}>
-          <Text style={styles.title}>Voice transcription preview</Text>
+          <Text style={styles.title}>Transcripción de la nota de voz</Text>
           <Text style={styles.body}>{preview.text || preview.transcript}</Text>
-          {preview.transcript && preview.text && preview.transcript !== preview.text ? <Text style={styles.heard}>Heard: {preview.transcript}</Text> : null}
+          {preview.transcript && preview.text && preview.transcript !== preview.text ? <Text style={styles.heard}>Se ha oído: {preview.transcript}</Text> : null}
           <View style={styles.actions}>
             <Pressable accessibilityRole="button" disabled={!!busy} onPress={async () => {
               setBusy('append'); setError('');
               try {
                 const saved = await appendRawContext(preview.text || preview.transcript);
                 setRawText(saved.text); setSavedRawText(saved.text); dirtyRef.current = false;
-                setPreview(null); setNotice('Voice note added to context');
-              } catch (failure) { setError(failure instanceof Error ? failure.message : 'Could not add voice note.'); }
+                setPreview(null); setNotice('Nota de voz añadida al contexto');
+              } catch (failure) { setError(failure instanceof Error ? failure.message : 'No se ha podido añadir la nota de voz.'); }
               finally { setBusy(''); }
-            }} style={[styles.button, styles.primaryButton]}><Text style={styles.primaryButtonText}>{busy === 'append' ? 'Adding...' : 'Add to context'}</Text></Pressable>
-            <Pressable accessibilityRole="button" disabled={busy === 'append'} onPress={() => setPreview(null)} style={styles.button}><Text style={styles.buttonText}>Discard</Text></Pressable>
+            }} style={[styles.button, styles.primaryButton]}><Text style={styles.primaryButtonText}>{busy === 'append' ? 'Añadiendo...' : 'Añadir al contexto'}</Text></Pressable>
+            <Pressable accessibilityRole="button" disabled={busy === 'append'} onPress={() => setPreview(null)} style={styles.button}><Text style={styles.buttonText}>Descartar</Text></Pressable>
           </View>
         </View>
       ) : null}

@@ -16,9 +16,9 @@ export function useDesktop() {
 }
 
 const NAV: { path: string; label: string }[] = [
-  { path: '/feed', label: 'My events' },
-  { path: '/explore', label: 'Explore events' },
-  { path: '/perfil', label: 'Profile' },
+  { path: '/feed', label: 'Mis eventos' },
+  { path: '/explore', label: 'Explorar eventos' },
+  { path: '/perfil', label: 'Perfil' },
 ];
 
 /** Application top bar (56px, hairline underneath): logo on the left, navigation on the right (desktop only; phones keep the bottom bar). */
@@ -54,9 +54,9 @@ function DemoBanner() {
   if (!user?.demoId) return null;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md, paddingHorizontal: space.xl, paddingVertical: space.sm, backgroundColor: colors.accentSoft }}>
-      <Text style={{ flex: 1, fontSize: font.small, color: colors.text, lineHeight: 18 }}>Demo profile: {user.company}. Companies and figures are fictional.</Text>
+      <Text style={{ flex: 1, fontSize: font.small, color: colors.text, lineHeight: 18 }}>Perfil de demo: {user.company}. Las empresas y cifras son inventadas.</Text>
       <Pressable accessibilityRole="button" onPress={async () => { await logout(); router.replace('/onboarding' as never); }} style={{ minHeight: 36, justifyContent: 'center' }}>
-        <Text style={{ fontSize: font.small, fontWeight: '700', color: colors.accent }}>Exit demo</Text>
+        <Text style={{ fontSize: font.small, fontWeight: '700', color: colors.accent }}>Salir de la demo</Text>
       </Pressable>
     </View>
   );

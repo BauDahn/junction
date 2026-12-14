@@ -62,13 +62,13 @@ def get_cala():
 
 def _session(session_id):
     if not chat_store.session_exists(session_id):
-        raise HTTPException(404, "Session not found.")
+        raise HTTPException(404, "Sesión no encontrada.")
 
 
 def _mode(mode, session_id=None):
     current = mode or (chat_store.get_mode(session_id) if session_id else None) or "raising"
     if current not in ("raising", "investing"):
-        raise HTTPException(422, "Mode must be raising or investing.")
+        raise HTTPException(422, "El modo debe ser raising o investing.")
     return current
 
 
@@ -108,11 +108,11 @@ def _feedcard(result):
     tags = []
     if features.get("sources"):
         for sector in features.get("sectors", [])[:2]:
-            suffix = " (AI-tagged)" if ai_tagged is True or isinstance(ai_tagged, list) and "sectors" in ai_tagged else ""
+            suffix = " (etiquetado por IA)" if ai_tagged is True or isinstance(ai_tagged, list) and "sectors" in ai_tagged else ""
             tags.append(str(sector) + suffix)
         stages = features.get("stages", [])
         if stages:
-            suffix = " (AI-tagged)" if ai_tagged is True or isinstance(ai_tagged, list) and "stages" in ai_tagged else ""
+            suffix = " (etiquetado por IA)" if ai_tagged is True or isinstance(ai_tagged, list) and "stages" in ai_tagged else ""
             tags.append(str(stages[0]) + suffix)
         if features.get("country"):
             tags.append(features["country"])
@@ -142,7 +142,7 @@ def _decode_cursor(cursor):
             raise ValueError
         return -int(values[0]), -float(values[1]), str(values[2]), str(values[3])
     except Exception as exc:
-        raise HTTPException(422, "Invalid cursor.") from exc
+        raise HTTPException(422, "Cursor no válido.") from exc
 
 
 @router.get("/api/feed")
@@ -201,7 +201,7 @@ def _detail_sync(entity_id, session_id, profile, mode, catalog, graph):
     node = graph.get_node(entity_id)
     edges = neighbors_batch(graph, [entity_id]).get(str(entity_id), []) if node else []
     if not features and not node:
-        raise HTTPException(404, "Entity not found.")
+        raise HTTPException(404, "Empresa no encontrada.")
     entity_type = _entity_type(features, node, edges, mode)
     name = features.get("name") if features else node.get("name")
     props = node.get("props") or {} if node else {}
@@ -242,30 +242,30 @@ def _detail_sync(entity_id, session_id, profile, mode, catalog, graph):
             add_fact(label, transform(value), src)
 
     if node:
-        add_prop("Website", "website")
-        add_prop("Founded", "founding_date", lambda value: str(value)[:4])
-        add_prop("Stage", "funding_stage", lambda value: str(value).replace("_", " ").title())
+        add_prop("Web", "website")
+        add_prop("Fundada", "founding_date", lambda value: str(value)[:4])
+        add_prop("Etapa", "funding_stage", lambda value: str(value).replace("_", " ").title())
         funding, funding_sources = prop_value("total_funding")
         units, units_sources = prop_value("total_funding_units")
         if funding is not None:
-            add_fact("Total funding", f"{funding} {units}".strip() if units else funding, _union(funding_sources, units_sources))
-        add_prop("Employees", "employee_count_range")
-        add_prop("Status", "operational_status", lambda value: str(value).replace("_", " ").title())
+            add_fact("Financiación total", f"{funding} {units}".strip() if units else funding, _union(funding_sources, units_sources))
+        add_prop("Empleados", "employee_count_range")
+        add_prop("Estado", "operational_status", lambda value: str(value).replace("_", " ").title())
         for item in props.get("industries", []) if isinstance(props.get("industries"), list) else []:
             if isinstance(item, dict):
-                add_fact("Industry", str(item.get("name", "")).replace("_", " ").title(), item.get("sources"))
+                add_fact("Industria", str(item.get("name", "")).replace("_", " ").title(), item.get("sources"))
         hq = props.get("hq")
         if isinstance(hq, dict):
-            add_fact("Headquarters", hq.get("name"), hq.get("sources"))
+            add_fact("Sede", hq.get("name"), hq.get("sources"))
 
     if features and feature_sources:
         ai_tagged = features.get("ai_tagged", False)
-        sector_label = "Sectors (AI-tagged)" if ai_tagged is True or isinstance(ai_tagged, list) and "sectors" in ai_tagged else "Sectors"
-        stage_label = "Stages (AI-tagged)" if ai_tagged is True or isinstance(ai_tagged, list) and "stages" in ai_tagged else "Stages"
+        sector_label = "Sectores (etiquetado por IA)" if ai_tagged is True or isinstance(ai_tagged, list) and "sectors" in ai_tagged else "Sectors"
+        stage_label = "Etapas (etiquetado por IA)" if ai_tagged is True or isinstance(ai_tagged, list) and "stages" in ai_tagged else "Stages"
         add_fact(sector_label, ", ".join(features["sectors"]) if features["sectors"] else None)
         add_fact(stage_label, ", ".join(features["stages"]) if features["stages"] else None)
-        add_fact("Headquarters", features.get("hq"))
-        add_fact("Country", features.get("country"))
+        add_fact("Sede", features.get("hq"))
+        add_fact("País", features.get("country"))
         amount = features.get("amount") or {}
         low = amount.get("min")
         high = amount.get("max")
@@ -276,10 +276,10 @@ def _detail_sync(entity_id, session_id, profile, mode, catalog, graph):
                 size = format_amount(low if low is not None else high)
             if high is not None and low is not None and low != high:
                 size += "–" + format_amount(high)
-            add_fact("Typical round size", size)
+            add_fact("Ronda típica", size)
         activity = features.get("activity") or {}
-        add_fact("Rounds in the last 24 months", activity.get("rounds_24m"))
-        add_fact("Rounds led in the last 24 months", activity.get("led_24m"))
+        add_fact("Rondas en 24 meses", activity.get("rounds_24m"))
+        add_fact("Rondas lideradas en 24 meses", activity.get("led_24m"))
 
     rounds = features.get("rounds", []) if features else []
     if not rounds:
@@ -361,8 +361,8 @@ def _detail_sync(entity_id, session_id, profile, mode, catalog, graph):
             detail["rounds"].append(item)
         detail["rounds"].sort(key=lambda item: str(item.get("date", "")), reverse=True)
 
-    roles = {"FOUNDED": "Founder", "IS_CEO_OF": "CEO", "IS_CTO_OF": "CTO",
-             "IS_BOARD_MEMBER_OF": "Board member", "WORKS_AT": "Employee", "IS_MEMBER_OF": "Member"}
+    roles = {"FOUNDED": "Fundador", "IS_CEO_OF": "CEO", "IS_CTO_OF": "CTO",
+             "IS_BOARD_MEMBER_OF": "Consejero", "WORKS_AT": "Empleado", "IS_MEMBER_OF": "Miembro"}
     for edge, neighbor in edges:
         if not edge.get("sources"):
             continue
@@ -412,14 +412,14 @@ async def entity(entity_id: str, mode: str | None = None, session_id: str | None
     if not expanded and not (local_only and local_data):
         if cala is None:
             if not catalog.get_features(entity_id) and not cached_node:
-                raise HTTPException(404, "Entity not found in the graph or in Cala.")
+                raise HTTPException(404, "La empresa no está ni en el grafo ni en Cala.")
         else:
             from uuid import UUID
             from core.abuse import account_for, enforce, identity, daily, account_daily, negative_hit, negative_put
             try:
                 UUID(entity_id)
             except (ValueError, TypeError):
-                raise HTTPException(422, "Entity id must be a UUID.")
+                raise HTTPException(422, "El identificador debe ser un UUID.")
             user = account_for(authorization)
             if os.getenv("CALA_REQUIRE_AUTH", "0") == "1" and user is None:
                 raise HTTPException(401, "unauthorized")
@@ -432,7 +432,7 @@ async def entity(entity_id: str, mode: str | None = None, session_id: str | None
             cache_remote = getattr(getattr(cala, "cache", None), "remote", None)
             try:
                 if negative_hit(negative) or (cache_remote and cache_remote._run(lambda c: c.get(negative))[1]):
-                    raise HTTPException(404, "Entity not found in the graph or in Cala.")
+                    raise HTTPException(404, "La empresa no está ni en el grafo ni en Cala.")
             except HTTPException:
                 raise
             except Exception:
@@ -459,12 +459,12 @@ async def entity(entity_id: str, mode: str | None = None, session_id: str | None
                         elif hasattr(graph, "add_node"):
                             graph.add_node(loaded_node)
             except asyncio.TimeoutError as exc:
-                raise HTTPException(504, "Cala did not answer in time.") from exc
+                raise HTTPException(504, "Cala no ha respondido a tiempo.") from exc
             except Exception as exc:
                 if exc.__class__.__name__ == "CalaBudgetExceeded":
                     import logging
                     logging.getLogger("uvicorn.error").warning("Cala call cap reached client=%s route=%s", subject, request.url.path)
-                    raise HTTPException(503, "Cala call cap reached.") from exc
+                    raise HTTPException(503, "Se ha alcanzado el límite de llamadas a Cala.") from exc
                 raise
         if cala is not None and not graph.get_node(entity_id):
             errors = stats.get("errors") or []
@@ -472,7 +472,7 @@ async def entity(entity_id: str, mode: str | None = None, session_id: str | None
             if "daily cala call cap reached" in message:
                 import logging
                 logging.getLogger("uvicorn.error").warning("Cala call cap reached client=%s route=%s", subject, request.url.path)
-                raise HTTPException(503, "Cala call cap reached.")
+                raise HTTPException(503, "Se ha alcanzado el límite de llamadas a Cala.")
             missing = any(token in message for token in ("not found", "not exist", "unknown entity", "404", "doesn't exist"))
             missing = missing or any(str(error.get("error", "")).strip("'\"") == str(entity_id)
                                      for error in errors if isinstance(error, dict))
@@ -481,15 +481,15 @@ async def entity(entity_id: str, mode: str | None = None, session_id: str | None
                     negative_put(negative)
                     if cache_remote: cache_remote._run(lambda c: c.set(negative, "1", ex=3600))
                 except Exception: pass
-                raise HTTPException(404, "Entity not found in the graph or in Cala.")
-            raise HTTPException(502, "Cala request failed.")
+                raise HTTPException(404, "La empresa no está ni en el grafo ni en Cala.")
+            raise HTTPException(502, "La petición a Cala ha fallado.")
         if not graph.get_node(entity_id) and not catalog.get_features(entity_id):
             if cala is not None and cache_remote:
                 try:
                     negative_put(negative)
                     cache_remote._run(lambda c: c.set(negative, "1", ex=3600))
                 except Exception: pass
-            raise HTTPException(404, "Entity not found in the graph or in Cala.")
+            raise HTTPException(404, "La empresa no está ni en el grafo ni en Cala.")
     return await asyncio.to_thread(_detail_sync, entity_id, session_id, profile, current_mode, catalog, graph)
 
 
@@ -531,32 +531,32 @@ async def favorites_report(body: FavoritesReportRequest, request: Request,
                     failure_codes[index] = exc.status_code
                     failure_messages[index] = str(exc.detail)
                     failure_headers[index] = exc.headers
-                    reason = {404: "Not found in the catalog or in Cala", 422: "Invalid id (not a Cala id)",
-                              429: "Request limit reached", 503: "Cala daily call cap reached",
-                              504: "Cala did not answer in time"}.get(exc.status_code, "Cala request failed")
+                    reason = {404: "No está en el catálogo ni en Cala", 422: "Identificador no válido (no es de Cala)",
+                              429: "Límite de peticiones alcanzado", 503: "Límite diario de llamadas a Cala alcanzado",
+                              504: "Cala no ha respondido a tiempo"}.get(exc.status_code, "La petición a Cala ha fallado")
                     omitted_by_index[index] = {"id": entity_id, "reason": reason}
                 except Exception:
                     failure_codes[index] = 502
-                    failure_messages[index] = "Cala request failed."
-                    omitted_by_index[index] = {"id": entity_id, "reason": "Cala request failed"}
+                    failure_messages[index] = "La petición a Cala ha fallado."
+                    omitted_by_index[index] = {"id": entity_id, "reason": "La petición a Cala ha fallado"}
 
         await asyncio.gather(*(load(index, entity_id) for index, entity_id in enumerate(body.entity_ids)))
         entries = [entry for entry in entries_by_index if entry is not None]
         omitted = [row for row in omitted_by_index if row is not None]
         if not entries:
             if failure_codes and all(code == 404 for code in failure_codes):
-                status, message = 404, "No favorites were found in the catalog or Cala."
+                status, message = 404, "Ningún favorito está en el catálogo ni en Cala."
             elif failure_codes and all(code == 422 for code in failure_codes):
                 status, message = 422, failure_messages[failure_codes.index(422)]
             elif 429 in failure_codes:
                 failed_index = failure_codes.index(429)
                 status, message = 429, failure_messages[failed_index]
             elif 503 in failure_codes:
-                status, message = 503, "Cala's daily call cap was reached."
+                status, message = 503, "Se ha alcanzado el límite diario de llamadas a Cala."
             elif 504 in failure_codes:
-                status, message = 504, "Cala did not answer in time."
+                status, message = 504, "Cala no ha respondido a tiempo."
             else:
-                status, message = 502, "Cala request failed for all favorites."
+                status, message = 502, "La petición a Cala ha fallado para todos los favoritos."
             headers = failure_headers[failure_codes.index(429)] if status == 429 else None
             raise HTTPException(status, message, headers=headers)
         plan_semaphore = asyncio.Semaphore(3)
@@ -567,7 +567,7 @@ async def favorites_report(body: FavoritesReportRequest, request: Request,
 
         await asyncio.gather(*(plan(entry) for entry in entries))
         pdf = await asyncio.to_thread(render_pdf, entries, omitted, current_mode, datetime.now(timezone.utc), profile)
-        headers = {"Content-Disposition": 'attachment; filename="calado-favorites.pdf"'}
+        headers = {"Content-Disposition": 'attachment; filename="calado-favoritos.pdf"'}
         if omitted:
             headers["X-Favorites-Not-Included"] = ",".join(row["id"] for row in omitted)
         return Response(content=pdf, media_type="application/pdf", headers=headers)
@@ -575,7 +575,7 @@ async def favorites_report(body: FavoritesReportRequest, request: Request,
     try:
         return await asyncio.wait_for(create_report(), timeout=90)
     except asyncio.TimeoutError as exc:
-        raise HTTPException(504, "The report took too long.") from exc
+        raise HTTPException(504, "El informe ha tardado demasiado.") from exc
 
 
 def _fold_name(value):

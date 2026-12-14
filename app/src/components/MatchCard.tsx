@@ -22,7 +22,7 @@ export default function MatchCard({ card, eventId, sample = false }: { card: Fee
         {!sample ? (
           <View style={{ alignItems: 'flex-end' }}>
             <Text style={[{ color: colors.accent, fontWeight: '800', fontSize: font.h2, lineHeight: 24 }, tabularNums]}>{card.score}</Text>
-            <Text style={{ fontSize: font.caption, color: colors.textMuted }}>match</Text>
+            <Text style={{ fontSize: font.caption, color: colors.textMuted }}>afinidad</Text>
           </View>
         ) : null}
       </View>
@@ -37,15 +37,15 @@ export default function MatchCard({ card, eventId, sample = false }: { card: Fee
         </View>
       ) : null}
       <View style={[rule, { paddingTop: space.sm, gap: space.xs }]}>
-        <Text style={{ fontSize: font.caption, fontWeight: '700', color: colors.text }}>Why it fits</Text>
+        <Text style={{ fontSize: font.caption, fontWeight: '700', color: colors.text }}>Por qué encaja</Text>
         {card.why_match.slice(0, 3).map((why, i) => <Text key={i} style={{ color: colors.text, fontSize: font.small, lineHeight: 19 }}>{why}</Text>)}
       </View>
-      {!sample && card.confidence < 0.5 ? <Text style={{ fontSize: font.caption, color: colors.textMuted }}>Partial data</Text> : null}
-      {card.sources.length ? <Pressable accessibilityRole="link" accessibilityLabel={`${card.sources.length} sources, open dossier`} onPress={openDossier} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}><Text style={{ color: colors.textMuted, fontSize: font.caption }}>{card.sources.length} sources</Text></Pressable> : null}
+      {!sample && card.confidence < 0.5 ? <Text style={{ fontSize: font.caption, color: colors.textMuted }}>Datos parciales</Text> : null}
+      {card.sources.length ? <Pressable accessibilityRole="link" accessibilityLabel={`${card.sources.length} fuentes, abrir ficha`} onPress={openDossier} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}><Text style={{ color: colors.textMuted, fontSize: font.caption }}>{card.sources.length} fuentes</Text></Pressable> : null}
       <View style={[rule, { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: space.md }]}>
-        <ActionButton label={saved ? 'Saved' : 'Save'} onPress={() => toggleFavoriteInvestor(card.id)} selected={saved} />
+        <ActionButton label={saved ? 'Guardado' : 'Guardar'} onPress={() => toggleFavoriteInvestor(card.id)} selected={saved} />
         <Pressable accessibilityRole="link" onPress={() => openDossier()} style={{ minHeight: 40, justifyContent: 'center' }}>
-          <Text style={{ color: colors.accent, fontSize: font.small, fontWeight: '700' }}>View dossier →</Text>
+          <Text style={{ color: colors.accent, fontSize: font.small, fontWeight: '700' }}>Ver ficha →</Text>
         </Pressable>
       </View>
     </Card>

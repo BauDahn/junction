@@ -28,7 +28,7 @@ calado addresses both: a **canonizer** that turns any phrasing into one canonica
 
 ### Try it without an account
 
-The sign-up screen offers three ready-made profiles (two Raisers and one Investor). They open the app without registering or a running backend: every company and figure is **fictional sample data**, labeled on screen, and nothing is sent to Cala or Gemini. Voice, pitch-deck upload and the PDF report still need an account.
+The sign-up screen offers three ready-made profiles (two Raisers and one Investor). They open the app without registering or a running backend: every company and figure is **fictional sample data**, labeled on screen, and nothing is sent to Cala or Gemini. The demo can download a sample PDF report, written in the browser from the fictional data. Voice and pitch-deck upload still need an account. The app and the text it generates are in Spanish.
 
 ### Demo flow (about 2 minutes)
 

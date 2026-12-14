@@ -25,7 +25,7 @@ export default function PerfilScreen() {
     void Promise.all(favoriteInvestorIds.map(async (id) => {
       try {
         const detail = await getEntityDetail(id, mode, user?.session_id);
-        return detail ? [id, { name: detail.name, subtitle: detail.description || 'Saved investor' }] as const : null;
+        return detail ? [id, { name: detail.name, subtitle: detail.description || 'Inversor guardado' }] as const : null;
       } catch { return null; }
     })).then((entries) => {
       if (active) setResolvedInvestors(Object.fromEntries(entries.filter((entry): entry is NonNullable<typeof entry> => entry !== null)));
@@ -40,7 +40,7 @@ export default function PerfilScreen() {
     setCompany(userProfile.organization || user?.company || '');
   }, [user?.name, user?.company, userProfile.name, userProfile.organization]);
 
-  const roleLabel = user?.role === 'investor' || mode === 'investing' ? 'Investor' : 'Raiser';
+  const roleLabel = user?.role === 'investor' || mode === 'investing' ? 'Inversor' : 'Startup';
   const styles = StyleSheet.create({
     section: { gap: space.md },
     block: { gap: space.md, paddingTop: space.xl, marginTop: space.xl, borderTopWidth: 1, borderColor: colors.border },
@@ -69,40 +69,40 @@ export default function PerfilScreen() {
   const heading = (text: string) => <Text style={styles.heading}>{text}</Text>;
   return (
     <Page>
-      <PageHeader title="Your" accent="profile." subtitle="Your account, your matching context and the investors you saved." />
+      <PageHeader title="Tu" accent="perfil." subtitle="Tu cuenta, tu contexto para el ranking y lo que has guardado." />
       <View style={{ flexDirection: desktop ? 'row' : 'column', gap: desktop ? 72 : space.xxl, alignItems: 'flex-start' }}>
         <View style={{ flex: desktop ? 42 : undefined, width: desktop ? undefined : '100%', minWidth: 0 }}>
           <View style={styles.section}>
-            {heading('Account')}
+            {heading('Cuenta')}
             <View style={{ gap: space.xs }}>
-              <Text style={styles.label}>Full name</Text>
-              <Input accessibilityLabel="Full name" value={name} onChangeText={setName} placeholder="Full name" />
+              <Text style={styles.label}>Nombre completo</Text>
+              <Input accessibilityLabel="Nombre completo" value={name} onChangeText={setName} placeholder="Nombre completo" />
             </View>
             <View style={{ gap: space.xs }}>
-              <Text style={styles.label}>Startup or fund name</Text>
-              <Input accessibilityLabel="Startup or fund name" value={company} onChangeText={setCompany} placeholder="Startup or fund name" />
+              <Text style={styles.label}>Nombre de la startup o fondo</Text>
+              <Input accessibilityLabel="Nombre de la startup o fondo" value={company} onChangeText={setCompany} placeholder="Nombre de la startup o fondo" />
             </View>
             <View style={{ gap: space.xs }}>
-              <Text style={styles.label}>Email</Text>
-              <Text style={{ color: colors.text }}>{user?.email || 'Not signed in'}</Text>
+              <Text style={styles.label}>Correo</Text>
+              <Text style={{ color: colors.text }}>{user?.email || 'Sin sesión'}</Text>
             </View>
             <View style={{ gap: space.xs }}>
-              <Text style={styles.label}>Role</Text>
-              <Text style={{ color: colors.text }}>{roleLabel} <Text style={{ color: colors.textMuted }}>· fixed at sign-up</Text></Text>
+              <Text style={styles.label}>Rol</Text>
+              <Text style={{ color: colors.text }}>{roleLabel} <Text style={{ color: colors.textMuted }}>· fijado al registrarte</Text></Text>
             </View>
             <View style={styles.actionRow}>
               <Pressable accessibilityRole="button" onPress={() => {
                 completeOnboarding({ name: name.trim(), organization: company.trim(), role: mode });
                 setSaved(true);
                 setTimeout(() => setSaved(false), 2500);
-              }} style={styles.primaryButton}><Text style={styles.primaryButtonText}>{saved ? 'Profile saved' : 'Save profile'}</Text></Pressable>
-              <Pressable accessibilityRole="button" onPress={async () => { await logout(); router.replace('/onboarding' as never); }} style={styles.secondaryButton}><Text style={styles.buttonText}>{user?.demoId ? 'Exit demo' : 'Sign out'}</Text></Pressable>
+              }} style={styles.primaryButton}><Text style={styles.primaryButtonText}>{saved ? 'Perfil guardado' : 'Guardar perfil'}</Text></Pressable>
+              <Pressable accessibilityRole="button" onPress={async () => { await logout(); router.replace('/onboarding' as never); }} style={styles.secondaryButton}><Text style={styles.buttonText}>{user?.demoId ? 'Salir de la demo' : 'Cerrar sesión'}</Text></Pressable>
             </View>
           </View>
           <View style={styles.block}>
-            {heading('Appearance')}
+            {heading('Apariencia')}
             <View style={{ flexDirection: 'row', gap: space.sm }}>
-              {([['system', 'System'], ['light', 'Light'], ['dark', 'Dark']] as const).map(([value, label]) => (
+              {([['system', 'Sistema'], ['light', 'Claro'], ['dark', 'Oscuro']] as const).map(([value, label]) => (
                 <Pressable key={value} accessibilityRole="radio" accessibilityState={{ selected: preference === value }} onPress={() => setPreference(value)} style={[styles.themeOption, preference === value && styles.themeOptionActive]}>
                   <Text style={[styles.themeText, preference === value && styles.themeTextActive]}>{label}</Text>
                 </Pressable>
@@ -111,31 +111,31 @@ export default function PerfilScreen() {
           </View>
         </View>
         <View style={{ flex: desktop ? 58 : undefined, width: desktop ? undefined : '100%', minWidth: 0 }}>
-          <View style={styles.section}>{heading('Context')}<RawContextVoiceCard /></View>
+          <View style={styles.section}>{heading('Contexto')}<RawContextVoiceCard /></View>
           <View style={styles.block}>
-            {heading(mode === 'investing' ? 'Favorite startups' : 'Favorite investors')}
+            {heading(mode === 'investing' ? 'Startups favoritas' : 'Inversores favoritos')}
             {favoriteInvestorIds.length ? favoriteInvestorIds.map((id) => {
               const investor = resolvedInvestors[id];
               return <View key={id} style={styles.row}>
-                <View style={styles.rowCopy}><Text style={styles.rowTitle}>{investor?.name ?? investorFallbackName(id)}</Text><Text style={styles.muted}>{investor?.subtitle ?? (mode === 'investing' ? 'Saved startup' : 'Saved investor')}</Text></View>
-                <Pressable accessibilityRole="button" style={styles.linkButton} onPress={() => router.push({ pathname: '/entity/[id]', params: { id, session_id: user?.session_id ?? '', mode } })}><Text style={styles.link}>Open dossier</Text></Pressable>
-                <Pressable accessibilityRole="button" style={styles.linkButton} onPress={() => toggleFavoriteInvestor(id)}><Text style={styles.link}>Remove</Text></Pressable>
+                <View style={styles.rowCopy}><Text style={styles.rowTitle}>{investor?.name ?? investorFallbackName(id)}</Text><Text style={styles.muted}>{investor?.subtitle ?? (mode === 'investing' ? 'Startup guardada' : 'Inversor guardado')}</Text></View>
+                <Pressable accessibilityRole="button" style={styles.linkButton} onPress={() => router.push({ pathname: '/entity/[id]', params: { id, session_id: user?.session_id ?? '', mode } })}><Text style={styles.link}>Abrir ficha</Text></Pressable>
+                <Pressable accessibilityRole="button" style={styles.linkButton} onPress={() => toggleFavoriteInvestor(id)}><Text style={styles.link}>Quitar</Text></Pressable>
               </View>;
-            }) : <Text style={styles.empty}>{mode === 'investing' ? 'No saved startups yet.' : 'No saved investors yet.'}</Text>}
+            }) : <Text style={styles.empty}>{mode === 'investing' ? 'Aún no has guardado startups.' : 'Aún no has guardado inversores.'}</Text>}
             <FavoritesReportButton />
           </View>
           <View style={styles.block}>
-            {heading('My events')}
+            {heading('Mis eventos')}
             {myEventIds.length ? myEventIds.map((id) => {
               const event = getEventById(id);
               if (!event) return null;
               return (
                 <View key={id} style={styles.row}>
                   <View style={styles.rowCopy}><Text style={styles.rowTitle}>{event.name}</Text><Text style={[styles.eventDate, tabularNums]}>{event.date} · {event.city}</Text></View>
-                  <Pressable accessibilityRole="button" style={styles.linkButton} onPress={() => router.push(`/event/${id}` as never)}><Text style={styles.link}>Open event</Text></Pressable>
+                  <Pressable accessibilityRole="button" style={styles.linkButton} onPress={() => router.push(`/event/${id}` as never)}><Text style={styles.link}>Abrir evento</Text></Pressable>
                 </View>
               );
-            }) : <Text style={styles.empty}>No events added yet.</Text>}
+            }) : <Text style={styles.empty}>Aún no has añadido eventos.</Text>}
           </View>
         </View>
       </View>

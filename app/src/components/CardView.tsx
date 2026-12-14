@@ -55,7 +55,7 @@ export default function CardView({ card }: { card: CardData }) {
               <Pressable
                 key={`${source.url}-${index}`}
                 accessibilityRole="link"
-                accessibilityLabel={`Source: ${source.name}`}
+                accessibilityLabel={`Fuente: ${source.name}`}
                 onPress={() => {
                   if (source.url) void Linking.openURL(source.url);
                 }}

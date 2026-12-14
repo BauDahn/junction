@@ -20,7 +20,7 @@ export default function FavoritesBubble() {
   const [open, setOpen] = useState(false);
   const [names, setNames] = useState<Record<string, string>>({});
   const s = styles(colors);
-  const title = mode === 'investing' ? 'Favorite startups' : 'Favorite investors';
+  const title = mode === 'investing' ? 'Startups favoritas' : 'Inversores favoritos';
 
   // Names are looked up only while the panel is open, once per favorite.
   useEffect(() => {
@@ -53,26 +53,26 @@ export default function FavoritesBubble() {
           <View style={s.header}>
             <Ionicons name="heart" size={20} color={colors.accent} />
             <Text style={s.title}>{title}</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel="Close favorites" onPress={() => setOpen(false)} style={s.iconButton}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Cerrar favoritos" onPress={() => setOpen(false)} style={s.iconButton}>
               <Feather name="x" size={20} color={colors.text} />
             </Pressable>
           </View>
           <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={s.list}>
             {favoriteInvestorIds.length ? favoriteInvestorIds.map((id) => (
               <View key={id} style={s.row}>
-                <Pressable accessibilityRole="link" accessibilityLabel={`Open ${names[id] ?? prettify(id)}`} onPress={() => openEntity(id)} style={s.rowMain}>
+                <Pressable accessibilityRole="link" accessibilityLabel={`Abrir ${names[id] ?? prettify(id)}`} onPress={() => openEntity(id)} style={s.rowMain}>
                   <Text numberOfLines={1} style={s.name}>{names[id] ?? prettify(id)}</Text>
                 </Pressable>
-                <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${names[id] ?? prettify(id)} from favorites`} onPress={() => toggleFavoriteInvestor(id)} style={s.iconButton}>
+                <Pressable accessibilityRole="button" accessibilityLabel={`Quitar ${names[id] ?? prettify(id)} de favoritos`} onPress={() => toggleFavoriteInvestor(id)} style={s.iconButton}>
                   <Ionicons name="heart" size={22} color={colors.accent} />
                 </Pressable>
               </View>
-            )) : <Text style={s.empty}>{mode === 'investing' ? 'No favorite startups yet. Tap Save on a match to add one.' : 'No favorite investors yet. Tap Save on a match to add one.'}</Text>}
+            )) : <Text style={s.empty}>{mode === 'investing' ? 'Aún no hay startups favoritas. Pulsa Guardar en una coincidencia.' : 'Aún no hay inversores favoritos. Pulsa Guardar en una coincidencia.'}</Text>}
           </ScrollView>
           {favoriteInvestorIds.length ? <View style={s.footer}><FavoritesReportButton /></View> : null}
         </View>
       ) : (
-        <Pressable accessibilityRole="button" accessibilityLabel="Open favorites" onPress={() => setOpen(true)} style={s.trigger}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Abrir favoritos" onPress={() => setOpen(true)} style={s.trigger}>
           <Ionicons name="heart" size={28} color={colors.accentText} />
         </Pressable>
       )}

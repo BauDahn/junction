@@ -32,7 +32,7 @@ def _append_raw(session_id, line):
     current = store.get_raw_context(session_id)["text"]
     combined = f"{current}\n{line}" if current else line
     if len(combined) > MAX_RAW_CONTEXT:
-        raise HTTPException(422, "Context must be 8000 characters or fewer.")
+        raise HTTPException(422, "El contexto no puede pasar de 8000 caracteres.")
     store.save_raw_context(session_id, combined)
 
 
@@ -40,7 +40,7 @@ async def _update_profile_from_raw(session_id, text, llm):
     try:
         extracted = await extract_context(llm, text)
     except Exception as exc:
-        raise HTTPException(502, "Context extraction failed.") from exc
+        raise HTTPException(502, "No se ha podido extraer el contexto.") from exc
     profile, _ = update_profile(_profile(session_id), extracted, {"id": uuid.uuid4().hex, "kind": "text", "title": "Context", "subtitle": "Context updated"})
     store.save_profile(session_id, profile)
 
@@ -54,7 +54,7 @@ def get_llm(request: Request):
 
 
 def _session(session_id):
-    if not store.session_exists(session_id): raise HTTPException(404, "Session not found.")
+    if not store.session_exists(session_id): raise HTTPException(404, "Sesión no encontrada.")
 
 
 def _profile(session_id):
@@ -65,7 +65,7 @@ async def _save(session_id, llm, text, source, images=None):
     try:
         extracted = await extract_context(llm, text, images)
     except Exception as exc:
-        raise HTTPException(502, "Context extraction failed.") from exc
+        raise HTTPException(502, "No se ha podido extraer el contexto.") from exc
     profile, added = update_profile(_profile(session_id), extracted, source)
     store.save_profile(session_id, profile)
     if source.get("kind") == "pdf":
@@ -85,7 +85,7 @@ async def get_raw_context(user=Depends(current_user)):
 @router.put("/api/me/context/raw")
 async def put_raw_context(body: RawContextInput, user=Depends(current_user), llm=Depends(get_llm)):
     if len(body.text) > MAX_RAW_CONTEXT:
-        raise HTTPException(422, "Context must be 8000 characters or fewer.")
+        raise HTTPException(422, "El contexto no puede pasar de 8000 caracteres.")
     saved = store.save_raw_context(user["session_id"], body.text)
     await _update_profile_from_raw(user["session_id"], body.text, llm)
     return saved | {"profile_updated": True}
@@ -97,7 +97,7 @@ async def append_raw_context(body: RawContextInput, user=Depends(current_user), 
     current = store.get_raw_context(session_id)["text"]
     combined = f"{current}\n{body.text}" if current else body.text
     if len(combined) > MAX_RAW_CONTEXT:
-        raise HTTPException(422, "Context must be 8000 characters or fewer.")
+        raise HTTPException(422, "El contexto no puede pasar de 8000 caracteres.")
     saved = store.save_raw_context(session_id, combined)
     await _update_profile_from_raw(session_id, combined, llm)
     return saved | {"profile_updated": True}
@@ -113,18 +113,18 @@ async def get_context(session_id: str):
 async def post_pdf(session_id: str, file: UploadFile = File(...), llm=Depends(get_llm)):
     _session(session_id)
     suffix = Path(file.filename or "").suffix.lower()
-    if suffix != ".pdf" and file.content_type != "application/pdf": raise HTTPException(415, "Upload a PDF file.")
+    if suffix != ".pdf" and file.content_type != "application/pdf": raise HTTPException(415, "Sube un archivo PDF.")
     data = await file.read(MAX_PDF + 1)
-    if not data: raise HTTPException(400, "The uploaded PDF is empty.")
-    if len(data) > MAX_PDF: raise HTTPException(413, "PDF must be 20 MB or smaller.")
+    if not data: raise HTTPException(400, "El PDF está vacío.")
+    if len(data) > MAX_PDF: raise HTTPException(413, "El PDF no puede pasar de 20 MB.")
     fd, name = tempfile.mkstemp(prefix="context-", suffix=".pdf")
     path = Path(name)
     try:
         with os.fdopen(fd, "wb") as stream: stream.write(data)
         try: pages = await asyncio.to_thread(read_pdf, path, max_pages=15, width=1024)
-        except Exception as exc: raise HTTPException(422, "The PDF could not be opened.") from exc
+        except Exception as exc: raise HTTPException(422, "No se ha podido abrir el PDF.") from exc
         text = "\n\n".join(page.get("text", "") for page in pages)
-        if not text.strip() and not pages: raise HTTPException(422, "The PDF could not be opened.")
+        if not text.strip() and not pages: raise HTTPException(422, "No se ha podido abrir el PDF.")
         source = {"id": uuid.uuid4().hex, "kind": "pdf", "title": file.filename or "Pitch deck", "subtitle": "Pitch deck analyzed", "pages": len(pages)}
         return await _save(session_id, llm, text, source, [p["image"] for p in pages if p.get("image")])
     finally:
@@ -135,12 +135,12 @@ async def _voice(session_id, request, llm, transcriber):
     _session(session_id)
     form = await request.form()
     audio = form.get("audio") or form.get("file")
-    if not hasattr(audio, "read"): raise HTTPException(415, "Unsupported audio format.")
+    if not hasattr(audio, "read"): raise HTTPException(415, "Formato de audio no admitido.")
     suffix = Path(audio.filename or "").suffix.lower()
-    if suffix not in AUDIO_SUFFIXES and audio.content_type not in AUDIO_TYPES: raise HTTPException(415, "Unsupported audio format.")
+    if suffix not in AUDIO_SUFFIXES and audio.content_type not in AUDIO_TYPES: raise HTTPException(415, "Formato de audio no admitido.")
     data = await audio.read(MAX_AUDIO + 1)
-    if not data: raise HTTPException(422, "Audio could not be understood.")
-    if len(data) > MAX_AUDIO: raise HTTPException(413, "Audio must be 10 MB or smaller.")
+    if not data: raise HTTPException(422, "No se ha entendido el audio.")
+    if len(data) > MAX_AUDIO: raise HTTPException(413, "El audio no puede pasar de 10 MB.")
     fd, name = tempfile.mkstemp(prefix="context-audio-", suffix=suffix if suffix in AUDIO_SUFFIXES else ".audio")
     path = Path(name)
     try:
@@ -148,13 +148,13 @@ async def _voice(session_id, request, llm, transcriber):
         profile = _profile(session_id)
         try: result = await transcriber(path, hint=hint_from_profile(profile))
         except Exception as exc:
-            if "not configured" in str(exc).lower(): raise HTTPException(503, "Transcription is not configured.") from exc
-            raise HTTPException(502, "Audio transcription failed.") from exc
+            if "not configured" in str(exc).lower(): raise HTTPException(503, "La transcripción no está configurada.") from exc
+            raise HTTPException(502, "No se ha podido transcribir el audio.") from exc
         raw_transcript = str(result.get("transcript") or result.get("text") or "").strip()
-        if not raw_transcript: raise HTTPException(422, "Audio could not be understood.")
+        if not raw_transcript: raise HTTPException(422, "No se ha entendido el audio.")
         clean_text = str(result.get("text") or raw_transcript).strip()
         duration = result.get("duration_s", 0)
-        if duration and duration > 120: raise HTTPException(413, "Audio must be 2 minutes or shorter.")
+        if duration and duration > 120: raise HTTPException(413, "El audio no puede durar más de 2 minutos.")
         source = {"id": uuid.uuid4().hex, "kind": "voice", "title": "Voice note", "subtitle": "Voice note analyzed", "duration_s": duration, "transcript": raw_transcript}
         return await _save(session_id, llm, clean_text, source)
     finally:
@@ -170,10 +170,10 @@ async def post_voice(session_id: str, request: Request, llm=Depends(get_llm), tr
 async def post_note(session_id: str, request: Request, llm=Depends(get_llm)):
     _session(session_id)
     try: body = await request.json()
-    except ValueError: raise HTTPException(400, "Body must be JSON with a text field.")
+    except ValueError: raise HTTPException(400, "El cuerpo debe ser JSON con un campo text.")
     text = body.get("text") if isinstance(body, dict) else None
-    if not isinstance(text, str) or not text.strip(): raise HTTPException(400, "Text must not be empty.")
-    if len(text) > 8000: raise HTTPException(413, "Text must be 8000 characters or fewer.")
+    if not isinstance(text, str) or not text.strip(): raise HTTPException(400, "El texto no puede estar vacío.")
+    if len(text) > 8000: raise HTTPException(413, "El texto no puede pasar de 8000 caracteres.")
     title = body.get("title") if isinstance(body.get("title"), str) and body.get("title").strip() else "Note"
     return await _save(session_id, llm, text, {"id": uuid.uuid4().hex, "kind": "note", "title": title, "subtitle": "Note analyzed"})
 
@@ -182,7 +182,7 @@ async def post_note(session_id: str, request: Request, llm=Depends(get_llm)):
 async def update_understood(session_id: str, request: Request):
     _session(session_id)
     try: body = await request.json()
-    except ValueError: raise HTTPException(400, "Body must be a JSON object.")
+    except ValueError: raise HTTPException(400, "El cuerpo debe ser un objeto JSON.")
     if not isinstance(body, dict) or any(k not in UNDERSTOOD_KEYS or not isinstance(v, list) or any(not isinstance(x, str) for x in v) for k, v in body.items()):
         raise HTTPException(400, "Context fields must be lists of strings.")
     profile = _profile(session_id)
@@ -232,7 +232,7 @@ async def delete_source(session_id: str, source_id: str):
     profile = _profile(session_id)
     sources = list(profile.get("context_sources") or [])
     filtered = [source for source in sources if source.get("id") != source_id]
-    if len(filtered) == len(sources): raise HTTPException(404, "Context source not found.")
+    if len(filtered) == len(sources): raise HTTPException(404, "Fuente de contexto no encontrada.")
     profile["context_sources"] = filtered
     profile["updated_at"] = store.now_iso()
     store.save_profile(session_id, profile)
