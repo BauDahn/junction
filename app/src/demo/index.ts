@@ -87,14 +87,20 @@ export function demoUser(profile: DemoProfile): AuthUser {
 
 const range = ([min, max]: Ticket) => min === max ? `€${min}M` : `€${min}M – €${max}M`;
 
+/** Money amounts in a line ("€2M", "500k"), in EUR millions. */
+const readAmounts = (line: string) => Array.from(line.matchAll(/(\d+(?:\.\d+)?)\s?(k|m|million)\b/gi), (found) => Number(found[1]) / (found[2].toLowerCase() === 'k' ? 1000 : 1));
+
 /** What the profile is looking for: the context text wins over the preset when it says something. */
 function wanted() {
   const profile = activeDemoProfile() ?? DEMO_PROFILES[0];
-  const pick = (table: [string, RegExp][], fallback: string[]) => {
-    const found = table.filter(([, pattern]) => pattern.test(contextText)).map(([label]) => label);
-    return found.length ? found : fallback;
-  };
-  return { profile, sectors: pick(SECTORS, profile.sectors), stages: pick(STAGES, profile.stages), regions: pick(REGIONS, profile.regions), ticket: profile.ticket };
+  // Notes are appended as new lines, so the newest line that mentions something replaces the older ones.
+  const newestFirst = contextText.split('\n').reverse();
+  const latest = <T,>(read: (line: string) => T[], fallback: T[]) => newestFirst.map(read).find((found) => found.length) ?? fallback;
+  const pick = (table: [string, RegExp][], fallback: string[]) =>
+    latest((line) => table.filter(([, pattern]) => pattern.test(line)).map(([label]) => label), fallback);
+  const amounts = latest(readAmounts, profile.ticket);
+  const ticket: Ticket = [Math.min(...amounts), Math.max(...amounts)];
+  return { profile, sectors: pick(SECTORS, profile.sectors), stages: pick(STAGES, profile.stages), regions: pick(REGIONS, profile.regions), ticket };
 }
 
 const candidates = () => wanted().profile.role === 'investor' ? STARTUPS : FUNDS;
@@ -149,11 +155,15 @@ export function demoEntity(id: string): EntityDetail | null {
   };
 }
 
+/** Names the assistant's "save" shortcut can recognize, as [keyword, id, name]. */
+export const demoShortcuts = (): [string, string, string][] => candidates().map((item) => [item.name.split(' ')[0].toLowerCase(), item.id, item.name]);
+
 export const demoMessages = () => [...history];
 
 export function demoReply(text: string): SendTextResponse {
   const lower = text.toLowerCase();
-  const named = [...FUNDS, ...STARTUPS].find((item) => lower.includes(item.name.split(' ')[0].toLowerCase()));
+  // Naming your own company ("investors for Ledgerly") is not a question about it.
+  const named = [...FUNDS, ...STARTUPS].find((item) => item.name !== activeDemoProfile()?.company && lower.includes(item.name.split(' ')[0].toLowerCase()));
   const top = ranked().slice(0, 3).map((row) => `${row.company.name} (${row.score})`).join(', ');
   const answer = named
     ? `${named.name}: ${named.about} ${named.sectors.join(', ')}; ${named.stages.join(', ')}; ${named.regions.join(', ')}; ${range(named.ticket)}.`

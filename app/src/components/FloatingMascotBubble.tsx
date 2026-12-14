@@ -9,7 +9,7 @@ import { EVENTS_CATALOG, findEventByQuery } from '../api/events';
 import { addContextNote, getContext, type ContextPayload } from '../api/context';
 import { sendAudio, sendText, type Message } from '../api';
 import { getOrCreateSessionId } from '../session';
-import { isDemo } from '../demo';
+import { demoShortcuts, isDemo } from '../demo';
 import BlockView from './BlockView';
 import { font, maxWidth, radius, space, tabBarHeight, useTheme } from '../theme';
 
@@ -91,7 +91,7 @@ export default function FloatingMascotBubble() {
     const investorAction = /\b(?:save|bookmark|favorite|favourite)\b/i.test(text);
     if (investorAction) {
       const normalizedText = text.toLowerCase();
-      const match = investors.find(([needle, , name]) => normalizedText.includes(needle) || normalizedText.includes(name.toLowerCase()));
+      const match = (isDemo() ? demoShortcuts() : investors).find(([needle, , name]) => normalizedText.includes(needle) || normalizedText.includes(name.toLowerCase()));
       if (match) { saveInvestor(match[1], match[2]); handledShortcut = true; }
     }
     const isContextCommand = /^(context:|we are raising\b)/i.test(text);
@@ -129,7 +129,7 @@ export default function FloatingMascotBubble() {
       <ScrollView style={s.content} contentContainerStyle={s.contentInner} keyboardShouldPersistTaps="handled">
         {items.map((item) => item.kind === 'action' ? <View key={item.id} style={s.actionRow}><Text style={s.body}>{item.text}</Text>{item.eventId ? <Pressable onPress={() => router.push(`/event/${item.eventId}` as never)}><Text style={s.link}>Open event</Text></Pressable> : null}{item.investorId ? <Pressable onPress={() => router.push(`/entity/${item.investorId}` as never)}><Text style={s.link}>Open dossier</Text></Pressable> : null}</View> : <View key={item.id} style={s.reply}>{item.message?.text ? <Text style={s.body}>{item.message.text}</Text> : null}{item.message?.blocks?.map((block, i) => <BlockView key={`${block.type}-${i}`} block={block} />)}{(item.message?.sources ?? []).map((source, i) => <Pressable key={`${source.url}-${i}`} onPress={() => source.url && void import('react-native').then(({ Linking }) => Linking.openURL(source.url))}><Text style={s.link}>{source.name}</Text></Pressable>)}</View>)}
       </ScrollView>
-      <View style={s.composer}><TextInput value={draft} onChangeText={setDraft} placeholder={isDemo() ? 'Who are my best matches?' : 'Ask Cala or update your events'} placeholderTextColor={colors.textMuted} style={s.input} multiline blurOnSubmit={false} onSubmitEditing={() => void submit()} onKeyPress={(event) => { const native = event.nativeEvent as { key?: string; shiftKey?: boolean }; if (Platform.OS === 'web' && native.key === 'Enter' && !native.shiftKey) { event.preventDefault(); void submit(); } }} /><Pressable accessibilityRole="button" accessibilityLabel={recording ? 'Stop recording' : 'Record a question'} onPress={() => void (recording ? stopRecording() : startRecording())} style={s.iconButton}><Feather name={recording ? 'square' : 'mic'} size={19} color={recording ? colors.danger : colors.text} /></Pressable><Pressable accessibilityRole="button" accessibilityLabel="Send message" onPress={() => void submit()} disabled={!draft.trim() || busy} style={s.iconButton}><Feather name="send" size={18} color={!draft.trim() || busy ? colors.textMuted : colors.accent} /></Pressable></View>
+      <View style={s.composer}><TextInput value={draft} onChangeText={setDraft} placeholder={isDemo() ? 'Who are my best matches?' : 'Ask Cala or update your events'} placeholderTextColor={colors.textMuted} style={s.input} multiline blurOnSubmit={false} onSubmitEditing={() => void submit()} onKeyPress={(event) => { const native = event.nativeEvent as { key?: string; shiftKey?: boolean }; if (Platform.OS === 'web' && native.key === 'Enter' && !native.shiftKey) { event.preventDefault(); void submit(); } }} />{isDemo() ? null : <Pressable accessibilityRole="button" accessibilityLabel={recording ? 'Stop recording' : 'Record a question'} onPress={() => void (recording ? stopRecording() : startRecording())} style={s.iconButton}><Feather name={recording ? 'square' : 'mic'} size={19} color={recording ? colors.danger : colors.text} /></Pressable>}<Pressable accessibilityRole="button" accessibilityLabel="Send message" onPress={() => void submit()} disabled={!draft.trim() || busy} style={s.iconButton}><Feather name="send" size={18} color={!draft.trim() || busy ? colors.textMuted : colors.accent} /></Pressable></View>
     </KeyboardAvoidingView> : <Pressable accessibilityRole="button" accessibilityLabel="Open calado assistant" onPress={() => { setOpen(true); void getOrCreateSessionId().then((id) => { setSessionId(id); return refreshContext(id); }).catch(() => {}); }} style={s.trigger}><View style={{ transform: [{ scale: 1.3 }] }}><Mascot accent={colors.accent} ink={colors.accentText} /></View></Pressable>}
   </View>;
 }

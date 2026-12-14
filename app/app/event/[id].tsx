@@ -72,11 +72,11 @@ export default function EventWorkspace() {
       </PageHeader>
       <View style={{ gap: space.xs, marginBottom: space.xl, paddingTop: space.xl, borderTopWidth: 1, borderColor: colors.border }}>
         <Text accessibilityRole="header" style={{ fontSize: font.h2, fontWeight: '800', letterSpacing: -0.3, color: colors.text }}>{title}</Text>
-        <Text style={{ fontSize: font.small, color: colors.textMuted, lineHeight: 19, maxWidth: 640 }}>This is a catalog of {mode === 'investing' ? 'startups' : 'funds'} ranked by affinity with your profile. Event attendance is not confirmed; the organizer attendee list is pending.</Text>
-        {!response?.is_sample ? <Text style={{ fontSize: font.caption, color: colors.textMuted, lineHeight: 18, maxWidth: 640 }}>Match score: a weighted average of available sector, stage, region, ticket, recent activity, and graph closeness signals. Missing signals are left out.</Text> : null}
+        {hasData ? <Text style={{ fontSize: font.small, color: colors.textMuted, lineHeight: 19, maxWidth: 640 }}>This is a catalog of {mode === 'investing' ? 'startups' : 'funds'} ranked by affinity with your profile. Event attendance is not confirmed; the organizer attendee list is pending.</Text> : null}
+        {response?.items.length && !response.is_sample ? <Text style={{ fontSize: font.caption, color: colors.textMuted, lineHeight: 18, maxWidth: 640 }}>Match score: a weighted average of available sector, stage, region, ticket, recent activity, and graph closeness signals. Missing signals are left out.</Text> : null}
         {response?.confidence_note && !response.is_sample ? <Text style={{ fontSize: font.small, color: colors.textMuted, maxWidth: 640 }}>{response.confidence_note}</Text> : null}
       </View>
-      {!hasData ? notice('Event catalog data unavailable', 'There is no event-specific catalog data for this event yet. Organizer attendee information is pending, so these recommendations do not confirm who will attend.') : null}
+      {!hasData ? notice('Event catalog data unavailable', 'There is no event-specific catalog data for this event yet. Organizer attendee information is pending, so no matches are shown.') : null}
       {hasData && loading ? <Text style={[{ color: colors.textMuted, fontSize: font.body }, tabularNums]}>Loading matches…</Text> : null}
       {hasData && error ? (
         <View style={{ gap: space.md }}>

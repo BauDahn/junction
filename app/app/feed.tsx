@@ -8,7 +8,7 @@ import EventCover from '../src/components/EventCover';
 import { font, space, tabularNums, useTheme } from '../src/theme';
 import { ActionButton, Card, CardGrid, Input, Page, PageHeader, useDesktop } from '../src/ui/Shell';
 
-function EventCard({ event, attending, onToggle, onOpen, demo }: { demo: boolean; event: CalaEvent; attending: boolean; onToggle: () => void; onOpen: () => void }) {
+function EventCard({ event, attending, onToggle, onOpen, demo, investing }: { demo: boolean; investing: boolean; event: CalaEvent; attending: boolean; onToggle: () => void; onOpen: () => void }) {
   const { colors } = useTheme();
   const hasData = event.participantData === 'cala';
   return (
@@ -22,7 +22,7 @@ function EventCard({ event, attending, onToggle, onOpen, demo }: { demo: boolean
           <Text style={[{ fontSize: font.small, color: colors.textMuted }, tabularNums]}>{event.date} · {event.city}</Text>
         </Pressable>
         <Text numberOfLines={2} style={{ fontSize: font.small, color: colors.textMuted, lineHeight: 19 }}>{event.slogan}</Text>
-        <Text style={{ fontSize: font.caption, fontWeight: '600', color: hasData ? colors.accent : colors.textMuted }}>{hasData ? demo ? 'Sample catalog (demo) · Organizer attendee list pending' : 'Investor catalog from Cala · Organizer attendee list pending' : 'Organizer attendee list pending'}</Text>
+        <Text style={{ fontSize: font.caption, fontWeight: '600', color: hasData ? colors.accent : colors.textMuted }}>{hasData ? demo ? 'Sample catalog (demo) · Organizer attendee list pending' : `${investing ? 'Startup' : 'Investor'} catalog from Cala · Organizer attendee list pending` : 'Organizer attendee list pending'}</Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md, marginTop: 'auto' }}>
           <ActionButton label={attending ? 'Attending ✓' : '+ Attend'} onPress={onToggle} selected={attending} primary={attending} />
           <Pressable accessibilityRole="link" onPress={onOpen} style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: 40 }}>
@@ -39,7 +39,7 @@ export function EventsList({ scope }: { scope: 'mine' | 'explore' }) {
   const router = useRouter();
   const { colors } = useTheme();
   const desktop = useDesktop();
-  const { myEventIds, toggleMyEvent, userProfile, user } = useMode();
+  const { myEventIds, toggleMyEvent, userProfile, user, mode } = useMode();
   const [query, setQuery] = useState('');
   const myEvents = useMemo(() => EVENTS_CATALOG.filter((event) => myEventIds.includes(event.id)), [myEventIds]);
   const source = scope === 'mine' ? myEvents : EVENTS_CATALOG;
@@ -58,7 +58,7 @@ export function EventsList({ scope }: { scope: 'mine' | 'explore' }) {
       {filtered.length ? (
         <CardGrid columns={desktop ? 3 : 1}>
           {filtered.map((event) => (
-            <EventCard key={event.id} demo={Boolean(user?.demoId)} event={event} attending={myEventIds.includes(event.id)} onToggle={() => toggleMyEvent(event.id)} onOpen={() => router.push({ pathname: '/event/[id]', params: { id: event.id } })} />
+            <EventCard key={event.id} demo={Boolean(user?.demoId)} investing={mode === 'investing'} event={event} attending={myEventIds.includes(event.id)} onToggle={() => toggleMyEvent(event.id)} onOpen={() => router.push({ pathname: '/event/[id]', params: { id: event.id } })} />
           ))}
         </CardGrid>
       ) : (

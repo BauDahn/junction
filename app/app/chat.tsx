@@ -417,7 +417,7 @@ export default function ChatScreen() {
             )}
           </View>
 
-          <Pressable
+          {isDemo() ? null : <Pressable
             accessibilityLabel={recording ? 'Stop and send recording' : 'Record voice message'}
             accessibilityRole="button"
             disabled={!canRecord}
@@ -431,7 +431,7 @@ export default function ChatScreen() {
             <Text style={[s.voiceButtonText, recording && s.recordingButtonText]}>
               {recording ? 'Stop' : 'Voice'}
             </Text>
-          </Pressable>
+          </Pressable>}
 
           {!recording ? (
             <Pressable
