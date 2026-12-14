@@ -8,6 +8,7 @@ import { ApiError } from '../api';
 import { appendRawContext, getRawContext, putRawContext, transcribePreview } from '../api/auth';
 import { authFetch } from '../api/auth';
 import { getOrCreateSessionId } from '../session';
+import { isDemo } from '../demo';
 import { font, radius, space, tabularNums, useTheme } from '../theme';
 
 const MAX_PDF_BYTES = 20 * 1024 * 1024;
@@ -246,14 +247,14 @@ export default function RawContextVoiceCard() {
         </>
       )}
 
-      <View style={styles.actions}>
+      {isDemo() ? <Text style={styles.mutedText}>Edit the text and save it to see the matches change. Voice notes and pitch-deck upload need an account.</Text> : <View style={styles.actions}>
         <Pressable accessibilityRole="button" disabled={!!busy || recording} onPress={() => void pickPdf()} style={[styles.button, { flexGrow: 1 }]}>
           <Feather name="file-text" size={16} color={colors.text} /><Text style={styles.buttonText}>Upload pitch deck (PDF)</Text>
         </Pressable>
         <Pressable accessibilityRole="button" disabled={!!busy} onPress={() => recording ? void stopRecording() : void startRecording()} style={[styles.button, { flexGrow: 1, backgroundColor: recording ? colors.dangerSoft : colors.surface, borderColor: recording ? colors.danger : colors.border }]}>
           <Feather name={recording ? 'square' : 'mic'} size={16} color={recording ? colors.danger : colors.text} /><Text style={[styles.buttonText, recording ? { color: colors.danger } : null]}>{recording ? 'Stop recording' : 'Record voice note'}</Text>
         </Pressable>
-      </View>
+      </View>}
       {Platform.OS === 'web' ? <input ref={inputRef} type="file" accept="application/pdf" style={{ display: 'none' }} onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadPdf(file); event.currentTarget.value = ''; }} /> : null}
 
       {recording ? (

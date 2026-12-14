@@ -26,6 +26,10 @@ calado addresses both: a **canonizer** that turns any phrasing into one canonica
 
 **When something is not in the graph,** the app does not invent and does not give up after the first miss: the assistant tries the canonizer, then Cala's entity lookup, then Cala's search, and only then answers "not found" with the list of what it tried. A company page outside the local graph is fetched live from Cala and stored for next time.
 
+### Try it without an account
+
+The sign-up screen offers three ready-made profiles (two Raisers and one Investor). They open the app without registering or a running backend: every company and figure is **fictional sample data**, labeled on screen, and nothing is sent to Cala or Gemini. Voice, pitch-deck upload and the PDF report still need an account.
+
 ### Demo flow (about 2 minutes)
 
 1. Sign up as a **Raiser** and write one line of context (sector, stage, region, ticket).

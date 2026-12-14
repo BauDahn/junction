@@ -1,20 +1,20 @@
 import { useMemo, useState } from 'react';
-import { Image, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { EVENTS_CATALOG, type CalaEvent } from '../src/api/events';
 import { useMode } from '../src/mode';
+import EventCover from '../src/components/EventCover';
 import { font, space, tabularNums, useTheme } from '../src/theme';
 import { ActionButton, Card, CardGrid, Input, Page, PageHeader, useDesktop } from '../src/ui/Shell';
 
-function EventCard({ event, attending, onToggle, onOpen }: { event: CalaEvent; attending: boolean; onToggle: () => void; onOpen: () => void }) {
+function EventCard({ event, attending, onToggle, onOpen, demo, investing }: { demo: boolean; investing: boolean; event: CalaEvent; attending: boolean; onToggle: () => void; onOpen: () => void }) {
   const { colors } = useTheme();
-  const [imageFailed, setImageFailed] = useState(false);
   const hasData = event.participantData === 'cala';
   return (
     <Card style={{ flex: 1 }}>
       <Pressable accessibilityRole="button" accessibilityLabel={`Open ${event.name}`} onPress={onOpen} style={({ pressed }) => ({ height: 160, backgroundColor: colors.accentSoft, opacity: pressed ? 0.92 : 1 })}>
-        {!imageFailed ? <Image source={{ uri: event.imageUrl }} resizeMode="cover" onError={() => setImageFailed(true)} style={{ position: 'absolute', width: '100%', height: '100%' }} /> : null}
+        <EventCover event={event} compact />
       </Pressable>
       <View style={{ padding: space.xl, gap: space.md, flex: 1 }}>
         <Pressable accessibilityRole="button" accessibilityLabel={`Open ${event.name}`} onPress={onOpen} style={{ gap: space.xs }}>
@@ -22,7 +22,7 @@ function EventCard({ event, attending, onToggle, onOpen }: { event: CalaEvent; a
           <Text style={[{ fontSize: font.small, color: colors.textMuted }, tabularNums]}>{event.date} · {event.city}</Text>
         </Pressable>
         <Text numberOfLines={2} style={{ fontSize: font.small, color: colors.textMuted, lineHeight: 19 }}>{event.slogan}</Text>
-        <Text style={{ fontSize: font.caption, fontWeight: '600', color: hasData ? colors.accent : colors.textMuted }}>{hasData ? 'Cala participant data' : 'No participant data yet'}</Text>
+        <Text style={{ fontSize: font.caption, fontWeight: '600', color: hasData ? colors.accent : colors.textMuted }}>{hasData ? demo ? 'Sample catalog (demo) · Organizer attendee list pending' : `${investing ? 'Startup' : 'Investor'} catalog from Cala · Organizer attendee list pending` : 'Organizer attendee list pending'}</Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md, marginTop: 'auto' }}>
           <ActionButton label={attending ? 'Attending ✓' : '+ Attend'} onPress={onToggle} selected={attending} primary={attending} />
           <Pressable accessibilityRole="link" onPress={onOpen} style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: 40 }}>
@@ -39,7 +39,7 @@ export function EventsList({ scope }: { scope: 'mine' | 'explore' }) {
   const router = useRouter();
   const { colors } = useTheme();
   const desktop = useDesktop();
-  const { myEventIds, toggleMyEvent, userProfile } = useMode();
+  const { myEventIds, toggleMyEvent, userProfile, user, mode } = useMode();
   const [query, setQuery] = useState('');
   const myEvents = useMemo(() => EVENTS_CATALOG.filter((event) => myEventIds.includes(event.id)), [myEventIds]);
   const source = scope === 'mine' ? myEvents : EVENTS_CATALOG;
@@ -50,7 +50,7 @@ export function EventsList({ scope }: { scope: 'mine' | 'explore' }) {
       <PageHeader
         title={scope === 'mine' ? 'Good to see you,' : 'Find your next'}
         accent={scope === 'mine' ? firstName || undefined : 'room'}
-        subtitle={scope === 'mine' ? 'Open an event to see who is worth meeting there.' : 'Save the events you are attending and calado finds the investors in the room.'}
+        subtitle={scope === 'mine' ? 'Open an event to see investor matches based on your profile.' : 'Save events to see investor matches from your profile. Organizer attendee lists are pending.'}
       />
       <View style={{ maxWidth: 440, marginBottom: space.xl }}>
         <Input accessibilityLabel="Filter events by name or city" value={query} onChangeText={setQuery} placeholder="Search by name or city" />
@@ -58,7 +58,7 @@ export function EventsList({ scope }: { scope: 'mine' | 'explore' }) {
       {filtered.length ? (
         <CardGrid columns={desktop ? 3 : 1}>
           {filtered.map((event) => (
-            <EventCard key={event.id} event={event} attending={myEventIds.includes(event.id)} onToggle={() => toggleMyEvent(event.id)} onOpen={() => router.push({ pathname: '/event/[id]', params: { id: event.id } })} />
+            <EventCard key={event.id} demo={Boolean(user?.demoId)} investing={mode === 'investing'} event={event} attending={myEventIds.includes(event.id)} onToggle={() => toggleMyEvent(event.id)} onOpen={() => router.push({ pathname: '/event/[id]', params: { id: event.id } })} />
           ))}
         </CardGrid>
       ) : (

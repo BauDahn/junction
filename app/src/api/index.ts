@@ -1,4 +1,5 @@
 import { authFetch } from './auth';
+import { demoMessages, demoReply, isDemo } from '../demo';
 
 export type Source = {
   name: string;
@@ -252,6 +253,7 @@ export function sendText(
   text: string,
   context?: { journal_item_id: string },
 ): Promise<SendTextResponse> {
+  if (isDemo()) return Promise.resolve(demoReply(text));
   if (mockEnabled) return import('./mock').then((mock) => mock.sendMockText(sessionId, text));
   return request(`/api/sessions/${encodeURIComponent(sessionId)}/messages`, {
     method: 'POST',
@@ -260,6 +262,7 @@ export function sendText(
   });
 }
 export function sendAudio(sessionId: string, audio: Blob | MobileFile): Promise<SendTextResponse> {
+  if (isDemo()) return Promise.reject(new ApiError('demo_mode', 'Voice needs an account. Type your question instead.', 503));
   if (mockEnabled) return import('./mock').then((mock) => mock.sendMockAudio(sessionId));
   const form = new FormData();
   if (typeof Blob !== 'undefined' && audio instanceof Blob) {
@@ -274,6 +277,7 @@ export function sendAudio(sessionId: string, audio: Blob | MobileFile): Promise<
   });
 }
 export async function listMessages(sessionId: string): Promise<Message[]> {
+  if (isDemo()) return demoMessages();
   if (mockEnabled) return (await import('./mock')).listMockMessages(sessionId);
   return (
     await request<{ messages: Message[] }>(

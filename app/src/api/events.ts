@@ -1,18 +1,10 @@
 export type CalaEvent = {
-  id: string; name: string; slogan: string; date: string; city: string; venue: string; imageUrl: string;
+  id: string; name: string; slogan: string; date: string; city: string; venue: string;
   participantData: 'cala' | 'none';
 };
 
-const eventImages: Record<string, string> = {
-  'slush-2026': 'https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=1200&q=85',
-  'arctic15-helsinki': 'https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=1200&q=85',
-  'techarena-stockholm': 'https://images.unsplash.com/photo-1519389950473-47ba0277781c?auto=format&fit=crop&w=1200&q=85',
-  'sifted-summit-london': 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=1200&q=85',
-  'bits-pretzels-munich': 'https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=1200&q=85',
-  'south-summit-madrid': 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1200&q=85',
-};
 const makeEvent = (id: string, name: string, slogan: string, date: string, city: string, venue: string): CalaEvent => ({
-  id, name, slogan, date, city, venue, imageUrl: eventImages[id], participantData: id === 'slush-2026' ? 'cala' : 'none',
+  id, name, slogan, date, city, venue, participantData: id === 'slush-2026' ? 'cala' : 'none',
 });
 // The real events endpoint (PR #114 contract) does not exist yet.
 export const EVENTS_CATALOG: CalaEvent[] = [

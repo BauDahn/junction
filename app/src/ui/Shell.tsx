@@ -3,6 +3,7 @@ import { Platform, Pressable, ScrollView, Text, TextInput, useWindowDimensions, 
 import { usePathname, useRouter } from 'expo-router';
 import { font, space, useTheme } from '../theme';
 import Logo from './Logo';
+import { useMode } from '../mode';
 
 /** Corner radius for bordered controls and cards. */
 export const GRID_RADIUS = 6;
@@ -45,6 +46,22 @@ export function TopBar() {
   );
 }
 
+/** Permanent reminder that a demo profile shows made-up data, with the way out. */
+function DemoBanner() {
+  const { colors } = useTheme();
+  const router = useRouter();
+  const { user, logout } = useMode();
+  if (!user?.demoId) return null;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md, paddingHorizontal: space.xl, paddingVertical: space.sm, backgroundColor: colors.accentSoft }}>
+      <Text style={{ flex: 1, fontSize: font.small, color: colors.text, lineHeight: 18 }}>Demo profile: {user.company}. Companies and figures are fictional.</Text>
+      <Pressable accessibilityRole="button" onPress={async () => { await logout(); router.replace('/onboarding' as never); }} style={{ minHeight: 36, justifyContent: 'center' }}>
+        <Text style={{ fontSize: font.small, fontWeight: '700', color: colors.accent }}>Exit demo</Text>
+      </Pressable>
+    </View>
+  );
+}
+
 /** Screen: top bar, then an open centered container (max 1080px) straight on the canvas. */
 export function Page({ children }: { children: ReactNode }) {
   const { colors } = useTheme();
@@ -53,6 +70,7 @@ export function Page({ children }: { children: ReactNode }) {
     <ScrollView style={{ flex: 1, backgroundColor: colors.surface }} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
       <View style={[{ flex: 1, backgroundColor: colors.surface }, Platform.OS === 'web' ? ({ minHeight: '100vh' } as object) : null]}>
         <TopBar />
+        <DemoBanner />
         <View style={{ width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center', paddingHorizontal: desktop ? 40 : space.xl, paddingTop: desktop ? 56 : space.xxl, paddingBottom: desktop ? 72 : 112 }}>
           {children}
         </View>

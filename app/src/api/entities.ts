@@ -1,5 +1,6 @@
 import { ApiError, normalizeSources, type Source } from './index';
 import { authFetch } from './auth';
+import { demoEntity, isDemo } from '../demo';
 
 export type EntityMode = 'raising' | 'investing';
 
@@ -166,6 +167,8 @@ export async function fetchEntityDetail(
 ): Promise<EntityDetailResult> {
   const cleanId = id.trim();
   if (!cleanId) return { detail: null, isSample: false };
+
+  if (isDemo()) return { detail: demoEntity(cleanId), isSample: false };
 
   if (mockEnabled) {
     if (cleanId.toLowerCase() === 'error') {

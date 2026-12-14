@@ -305,7 +305,7 @@ def render_pdf(entries, not_included, mode, generated_at, profile=None):
     writer.close(); doc=fitz.open(stream=out.getvalue(),filetype='pdf'); total=len(doc)
     for n,page in enumerate(doc,1):
         page.insert_text((51,24),'calado · Favorites report',fontsize=8,fontname='helv',color=(0,0.424,1))
-        page.insert_text((51,823),'Data: Cala · Action plans: Gemini',fontsize=8,fontname='helv',color=(.35,.39,.45))
+        page.insert_text((51,823),'Cala is the data provider · Action plans: Gemini',fontsize=8,fontname='helv',color=(.35,.39,.45))
         page.insert_text((440,823),f'Page {n} of {total}',fontsize=8,fontname='helv',color=(.35,.39,.45))
     # DocumentWriter currently drops HTML link annotations, so restore links on
     # the compact source titles after layout, where their final positions are known.

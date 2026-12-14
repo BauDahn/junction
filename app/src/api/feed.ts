@@ -1,6 +1,7 @@
 import { ApiError, normalizeSourcesDeep, type Source } from './index';
 import type { MatchMode } from '../mode';
 import { authFetch } from './auth';
+import { demoFeed, isDemo } from '../demo';
 
 export type FeedCard = {
   id: string;
@@ -66,6 +67,7 @@ export async function getFeed({
   cursor,
   fallbackOnNetworkError = true,
 }: GetFeedParams): Promise<FeedResponse> {
+  if (isDemo()) return demoFeed(mode);
   if (mockEnabled) {
     return getMockFeed(mode, 'Sample mode enabled.');
   }

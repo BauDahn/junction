@@ -567,7 +567,7 @@ async def favorites_report(body: FavoritesReportRequest, request: Request,
 
         await asyncio.gather(*(plan(entry) for entry in entries))
         pdf = await asyncio.to_thread(render_pdf, entries, omitted, current_mode, datetime.now(timezone.utc), profile)
-        headers = {"Content-Disposition": 'attachment; filename="cala-match-favorites.pdf"'}
+        headers = {"Content-Disposition": 'attachment; filename="calado-favorites.pdf"'}
         if omitted:
             headers["X-Favorites-Not-Included"] = ",".join(row["id"] for row in omitted)
         return Response(content=pdf, media_type="application/pdf", headers=headers)

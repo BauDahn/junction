@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { ApiError } from './api';
 import { clearAuthToken, getAuthToken, getMe, loginAccount, logoutAccount, registerAccount, authFetch, onAuthExpired, type AccountRole, type AuthUser } from './api/auth';
 import { clearSessionId, getOrCreateSessionId, setSessionId } from './session';
+import { DEMO_PROFILES, demoUser, setActiveDemo } from './demo';
 
 export type MatchMode = 'raising' | 'investing';
 export type UserProfile = { name: string; organization: string; role: MatchMode };
@@ -34,6 +35,8 @@ export type ModeContextValue = PersistedState & {
   registerWithCredentials: (input: { email: string; password: string; name: string; company: string; role: AccountRole }) => Promise<AuthUser>;
   logout: () => Promise<void>;
   refreshMe: () => Promise<AuthUser | null>;
+  /** Opens the app with a ready-made profile: no account, no backend, fictional data. */
+  startDemo: (id: string) => Promise<void>;
 };
 
 const STORAGE_KEY = 'cala_v3_state';
@@ -60,7 +63,7 @@ const ModeContext = createContext<ModeContextValue>({
   toggleMyEvent: () => {}, addMyEvent: () => {}, toggleFavoriteInvestor: () => {}, addFavoriteInvestor: () => {},
   loginWithCredentials: async () => { throw new Error('ModeProvider is missing.'); },
   registerWithCredentials: async () => { throw new Error('ModeProvider is missing.'); },
-  logout: async () => {}, refreshMe: async () => null,
+  logout: async () => {}, refreshMe: async () => null, startDemo: async () => {},
 });
 
 export function ModeProvider({ children }: { children: ReactNode }) {
@@ -68,6 +71,8 @@ export function ModeProvider({ children }: { children: ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
   const [authLoading, setAuthLoading] = useState(false);
   const [sessionExpired, setSessionExpired] = useState(false);
+  // Set before any child renders, so every API call of this render already knows about the demo.
+  setActiveDemo(state.authUser?.demoId ?? null);
 
   const commit = useCallback((updater: (current: PersistedState) => PersistedState) => {
     setState((current) => {
@@ -135,7 +140,9 @@ export function ModeProvider({ children }: { children: ReactNode }) {
       } catch { /* Use defaults when saved state is invalid. */ }
       if (!active) return;
       setState(saved);
-      if (await getAuthToken()) {
+      if (saved.authUser?.demoId) {
+        // A demo profile has no token and needs no server: keep it as saved.
+      } else if (await getAuthToken()) {
         try {
           const user = await getMe();
           await setSessionId(user.session_id);
@@ -210,6 +217,21 @@ export function ModeProvider({ children }: { children: ReactNode }) {
     } finally { setAuthLoading(false); }
   }, [commit]);
 
+  const startDemo = useCallback(async (id: string) => {
+    const profile = DEMO_PROFILES.find((item) => item.id === id);
+    if (!profile) return;
+    await clearAuthToken();
+    await clearSessionId();
+    setSessionExpired(false);
+    const user = demoUser(profile);
+    const mode = modeFor(user);
+    commit((current) => ({
+      ...withAccount(current, user), mode, onboarded: true,
+      userProfile: { name: user.name, organization: user.company, role: mode },
+      myEventIds: [...profile.events], favoriteInvestorIds: [...profile.favorites],
+    }));
+  }, [commit]);
+
   const toggleMyEvent = useCallback((id: string) => commit((current) => ({
     ...current,
     myEventIds: current.myEventIds.includes(id) ? current.myEventIds.filter((item) => item !== id) : [...current.myEventIds, id],
@@ -224,8 +246,8 @@ export function ModeProvider({ children }: { children: ReactNode }) {
   const value = useMemo(() => ({
     ...state, hydrated, user: state.authUser ?? null, isAuthenticated: Boolean(state.authUser), authLoading, sessionExpired,
     setMode, completeOnboarding, resetOnboarding, toggleMyEvent, addMyEvent,
-    toggleFavoriteInvestor, addFavoriteInvestor, loginWithCredentials, registerWithCredentials, logout, refreshMe,
-  }), [state, hydrated, authLoading, sessionExpired, setMode, completeOnboarding, resetOnboarding, toggleMyEvent, addMyEvent, toggleFavoriteInvestor, addFavoriteInvestor, loginWithCredentials, registerWithCredentials, logout, refreshMe]);
+    toggleFavoriteInvestor, addFavoriteInvestor, loginWithCredentials, registerWithCredentials, logout, refreshMe, startDemo,
+  }), [state, hydrated, authLoading, sessionExpired, setMode, completeOnboarding, resetOnboarding, toggleMyEvent, addMyEvent, toggleFavoriteInvestor, addFavoriteInvestor, loginWithCredentials, registerWithCredentials, logout, refreshMe, startDemo]);
 
   return <ModeContext.Provider value={value}>{children}</ModeContext.Provider>;
 }

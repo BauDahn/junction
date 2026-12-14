@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Image, Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { getEventById } from '../../src/api/events';
 import { getFeed, type FeedResponse } from '../../src/api/feed';
 import MatchCard from '../../src/components/MatchCard';
+import EventCover from '../../src/components/EventCover';
 import { getOrCreateSessionId } from '../../src/session';
 import { onContextChanged } from '../../src/contextEvents';
 import { useMode } from '../../src/mode';
@@ -62,8 +63,8 @@ export default function EventWorkspace() {
   return (
     <Page>
       {back}
-      <View style={{ height: desktop ? 240 : 160, borderRadius: GRID_RADIUS, overflow: 'hidden', backgroundColor: colors.accentSoft, marginTop: space.sm, marginBottom: space.xl }}>
-        <Image source={{ uri: event.imageUrl }} resizeMode="cover" accessibilityIgnoresInvertColors style={{ position: 'absolute', width: '100%', height: '100%' }} />
+      <View style={{ height: desktop ? 192 : 136, borderRadius: GRID_RADIUS, overflow: 'hidden', backgroundColor: colors.accentSoft, marginTop: space.sm, marginBottom: space.xl }}>
+        <EventCover event={event} showName={false} />
       </View>
       <PageHeader title={event.name} subtitle={event.slogan}>
         <Text style={[{ fontSize: font.small, color: colors.textMuted }, tabularNums]}>{event.date} · {event.venue}, {event.city}</Text>
@@ -71,10 +72,11 @@ export default function EventWorkspace() {
       </PageHeader>
       <View style={{ gap: space.xs, marginBottom: space.xl, paddingTop: space.xl, borderTopWidth: 1, borderColor: colors.border }}>
         <Text accessibilityRole="header" style={{ fontSize: font.h2, fontWeight: '800', letterSpacing: -0.3, color: colors.text }}>{title}</Text>
-        {hasData && !response?.is_sample ? <Text style={{ fontSize: font.small, color: colors.textMuted, lineHeight: 19, maxWidth: 640 }}>Top matches from the Cala catalog for your profile. Cala does not yet list which investors attend this event.</Text> : null}
+        {hasData ? <Text style={{ fontSize: font.small, color: colors.textMuted, lineHeight: 19, maxWidth: 640 }}>This is a catalog of {mode === 'investing' ? 'startups' : 'funds'} ranked by affinity with your profile. Event attendance is not confirmed; the organizer attendee list is pending.</Text> : null}
+        {response?.items.length && !response.is_sample ? <Text style={{ fontSize: font.caption, color: colors.textMuted, lineHeight: 18, maxWidth: 640 }}>Match score: a weighted average of available sector, stage, region, ticket, recent activity, and graph closeness signals. Missing signals are left out.</Text> : null}
         {response?.confidence_note && !response.is_sample ? <Text style={{ fontSize: font.small, color: colors.textMuted, maxWidth: 640 }}>{response.confidence_note}</Text> : null}
       </View>
-      {!hasData ? notice('No participant data in Cala yet', "We will show matches here once Cala has this event's participants.") : null}
+      {!hasData ? notice('Event catalog data unavailable', 'There is no event-specific catalog data for this event yet. Organizer attendee information is pending, so no matches are shown.') : null}
       {hasData && loading ? <Text style={[{ color: colors.textMuted, fontSize: font.body }, tabularNums]}>Loading matches…</Text> : null}
       {hasData && error ? (
         <View style={{ gap: space.md }}>
