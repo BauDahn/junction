@@ -212,7 +212,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     const payload = body as { error?: { code?: string; message?: string }; detail?: string } | null;
     throw new ApiError(
       payload?.error?.code ?? 'http_error',
-      payload?.error?.message ?? payload?.detail ?? `HTTP error ${response.status}`,
+      payload?.error?.message ?? payload?.detail ?? `Error HTTP ${response.status}`,
       response.status,
     );
   }
@@ -262,7 +262,7 @@ export function sendText(
   });
 }
 export function sendAudio(sessionId: string, audio: Blob | MobileFile): Promise<SendTextResponse> {
-  if (isDemo()) return Promise.reject(new ApiError('demo_mode', 'Voice needs an account. Type your question instead.', 503));
+  if (isDemo()) return Promise.reject(new ApiError('demo_mode', 'La voz necesita cuenta. Escribe la pregunta.', 503));
   if (mockEnabled) return import('./mock').then((mock) => mock.sendMockAudio(sessionId));
   const form = new FormData();
   if (typeof Blob !== 'undefined' && audio instanceof Blob) {

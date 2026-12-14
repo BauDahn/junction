@@ -8,8 +8,8 @@ import Logo from '../src/ui/Logo';
 
 const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const roles: { value: MatchMode; label: string; description: string }[] = [
-  { value: 'raising', label: 'Raiser', description: 'Build investor outreach for your startup.' },
-  { value: 'investing', label: 'Investor', description: 'Discover startups and co-investors.' },
+  { value: 'raising', label: 'Startup', description: 'Busca inversores para tu startup.' },
+  { value: 'investing', label: 'Inversor', description: 'Descubre startups y coinversores.' },
 ];
 const RADIUS = 6;
 const TOP_BAR = 56;
@@ -31,15 +31,15 @@ export default function OnboardingScreen() {
   const [focused, setFocused] = useState('');
 
   useEffect(() => {
-    if (sessionExpired) { setTab('login'); setError('Your session expired. Sign in again.'); }
+    if (sessionExpired) { setTab('login'); setError('Tu sesión ha caducado. Vuelve a entrar.'); }
   }, [sessionExpired]);
 
   async function submit() {
     setError('');
-    if (!emailRe.test(email.trim())) { setError('Enter a valid email address.'); return; }
-    if (tab === 'register' && (!name.trim() || !company.trim())) { setError('Enter your name and startup or fund name.'); return; }
-    if (tab === 'register' && password.length < 8) { setError('Password must be at least 8 characters.'); return; }
-    if (tab === 'login' && !password) { setError('Enter your password.'); return; }
+    if (!emailRe.test(email.trim())) { setError('Escribe un correo válido.'); return; }
+    if (tab === 'register' && (!name.trim() || !company.trim())) { setError('Escribe tu nombre y el de tu startup o fondo.'); return; }
+    if (tab === 'register' && password.length < 8) { setError('La contraseña debe tener al menos 8 caracteres.'); return; }
+    if (tab === 'login' && !password) { setError('Escribe tu contraseña.'); return; }
     try {
       if (tab === 'register') {
         await registerWithCredentials({ email: email.trim(), password, name: name.trim(), company: company.trim(), role: role === 'investing' ? 'investor' : 'raiser' });
@@ -48,7 +48,7 @@ export default function OnboardingScreen() {
       }
       router.replace('/feed');
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Could not sign in. Please try again.');
+      setError(failure instanceof Error ? failure.message : 'No se ha podido entrar. Inténtalo de nuevo.');
     }
   }
 
@@ -79,7 +79,7 @@ export default function OnboardingScreen() {
       <View accessibilityRole="tablist" style={{ flexDirection: 'row', alignItems: 'stretch', gap: space.xl, height: '100%' }}>
         {(['register', 'login'] as const).map((value) => (
           <Pressable key={value} accessibilityRole="tab" accessibilityState={{ selected: tab === value }} onPress={() => switchTab(value)} style={{ justifyContent: 'center', borderBottomWidth: 2, borderBottomColor: tab === value ? colors.accent : 'transparent', marginBottom: -1 }}>
-            <Text style={{ fontSize: font.small, fontWeight: '600', color: tab === value ? colors.accent : colors.textMuted }}>{value === 'register' ? 'Create account' : 'Sign in'}</Text>
+            <Text style={{ fontSize: font.small, fontWeight: '600', color: tab === value ? colors.accent : colors.textMuted }}>{value === 'register' ? 'Crear cuenta' : 'Entrar'}</Text>
           </Pressable>
         ))}
       </View>
@@ -88,15 +88,15 @@ export default function OnboardingScreen() {
 
   const demo = (
     <View style={{ gap: space.sm, paddingBottom: space.xl, borderBottomWidth: 1, borderColor: colors.border }}>
-      <Text accessibilityRole="header" style={{ color: colors.text, fontSize: font.body, fontWeight: '700' }}>Try the demo, no account needed</Text>
-      <Text style={{ color: colors.textMuted, fontSize: font.caption }}>Pick a ready-made profile. Its companies and figures are fictional sample data.</Text>
+      <Text accessibilityRole="header" style={{ color: colors.text, fontSize: font.body, fontWeight: '700' }}>Prueba la demo, sin cuenta</Text>
+      <Text style={{ color: colors.textMuted, fontSize: font.caption }}>Elige un perfil ya creado. Sus empresas y cifras son datos inventados de ejemplo.</Text>
       {DEMO_PROFILES.map((profile) => (
-        <Pressable key={profile.id} accessibilityRole="button" accessibilityLabel={`Try the demo as ${profile.company}`} disabled={authLoading} onPress={() => void startDemo(profile.id).then(() => router.replace('/feed'))} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md, borderWidth: 1, borderRadius: RADIUS, borderColor: colors.border, paddingVertical: space.md, paddingHorizontal: space.lg, opacity: pressed ? 0.8 : 1 })}>
+        <Pressable key={profile.id} accessibilityRole="button" accessibilityLabel={`Probar la demo como ${profile.company}`} disabled={authLoading} onPress={() => void startDemo(profile.id).then(() => router.replace('/feed'))} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md, borderWidth: 1, borderRadius: RADIUS, borderColor: colors.border, paddingVertical: space.md, paddingHorizontal: space.lg, opacity: pressed ? 0.8 : 1 })}>
           <View style={{ flex: 1, gap: 2 }}>
-            <Text style={{ color: colors.text, fontSize: font.body, fontWeight: '700' }}>{profile.company} <Text style={{ color: colors.textMuted, fontSize: font.small, fontWeight: '600' }}>· {profile.role === 'investor' ? 'Investor' : 'Raiser'}</Text></Text>
+            <Text style={{ color: colors.text, fontSize: font.body, fontWeight: '700' }}>{profile.company} <Text style={{ color: colors.textMuted, fontSize: font.small, fontWeight: '600' }}>· {profile.role === 'investor' ? 'Inversor' : 'Startup'}</Text></Text>
             <Text style={{ color: colors.textMuted, fontSize: font.small, lineHeight: 18 }}>{profile.summary}</Text>
           </View>
-          <Text style={{ color: colors.accent, fontSize: font.small, fontWeight: '700' }}>Try →</Text>
+          <Text style={{ color: colors.accent, fontSize: font.small, fontWeight: '700' }}>Probar →</Text>
         </Pressable>
       ))}
     </View>
@@ -106,16 +106,16 @@ export default function OnboardingScreen() {
     <View style={{ flex: desktop ? 42 : undefined, gap: space.xl, minWidth: 0 }}>
       <View style={{ gap: space.md }}>
         <Text accessibilityRole="header" style={{ fontSize: desktop ? 42 : 32, lineHeight: desktop ? 46 : 36, fontWeight: '800', letterSpacing: desktop ? -1.3 : -0.9, color: colors.text }}>
-          Stop networking by luck. Meet who matters.
+          Deja el networking al azar. Reúnete con quien importa.
         </Text>
         <Text style={{ fontSize: font.lead, lineHeight: 24, color: colors.textMuted }}>
-          {tab === 'register' ? 'The investors and startups worth your time at the event, with sources.' : 'Welcome back. Pick up where you left off.'}
+          {tab === 'register' ? 'Los inversores y startups del evento que merecen tu tiempo, con fuentes.' : 'Hola de nuevo. Sigue donde lo dejaste.'}
         </Text>
       </View>
       {desktop ? null : demo}
       {tab === 'register' ? (
         <View style={{ gap: space.sm }}>
-          <Text style={{ color: colors.text, fontSize: font.caption, fontWeight: '600' }}>Your role</Text>
+          <Text style={{ color: colors.text, fontSize: font.caption, fontWeight: '600' }}>Tu rol</Text>
           <View accessibilityRole="radiogroup" style={{ flexDirection: desktop ? 'column' : 'row', gap: space.sm }}>
             {roles.map((option) => {
               const active = role === option.value;
@@ -127,7 +127,7 @@ export default function OnboardingScreen() {
               );
             })}
           </View>
-          <Text style={{ color: colors.textMuted, fontSize: font.caption }}>Your role is permanent for this account.</Text>
+          <Text style={{ color: colors.textMuted, fontSize: font.caption }}>El rol queda fijo para esta cuenta.</Text>
         </View>
       ) : null}
     </View>
@@ -137,20 +137,20 @@ export default function OnboardingScreen() {
     <View style={{ flex: desktop ? 58 : undefined, gap: space.lg, minWidth: 0 }}>
       {desktop ? demo : null}
       {tab === 'register' ? pair(<>
-        {field('name', 'Full name', name, setName, 'Your full name', { autoCapitalize: 'words' })}
-        {field('company', 'Startup or fund name', company, setCompany, 'Your startup or fund', { autoCapitalize: 'words' })}
+        {field('name', 'Nombre completo', name, setName, 'Tu nombre completo', { autoCapitalize: 'words' })}
+        {field('company', 'Nombre de la startup o fondo', company, setCompany, 'Tu startup o fondo', { autoCapitalize: 'words' })}
       </>) : null}
-      {field('email', 'Email', email, setEmail, 'you@company.com', { keyboardType: 'email-address', autoCapitalize: 'none', autoCorrect: false })}
-      {field('password', tab === 'register' ? 'Password (min. 8 characters)' : 'Password', password, setPassword, tab === 'register' ? 'At least 8 characters' : 'Enter your password', { secureTextEntry: true, autoCapitalize: 'none', onSubmitEditing: () => void submit() })}
+      {field('email', 'Correo', email, setEmail, 'tu@empresa.com', { keyboardType: 'email-address', autoCapitalize: 'none', autoCorrect: false })}
+      {field('password', tab === 'register' ? 'Contraseña (mín. 8 caracteres)' : 'Contraseña', password, setPassword, tab === 'register' ? 'Al menos 8 caracteres' : 'Escribe tu contraseña', { secureTextEntry: true, autoCapitalize: 'none', onSubmitEditing: () => void submit() })}
       {error ? <Text accessibilityRole="alert" style={{ color: colors.danger, fontSize: font.small }}>{error}</Text> : null}
       <View style={{ gap: space.md, alignItems: desktop ? 'flex-start' : 'stretch' }}>
         <Pressable accessibilityRole="button" disabled={authLoading} onPress={() => void submit()} style={({ pressed }) => ({ minHeight: 44, minWidth: desktop ? 200 : undefined, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.xl, backgroundColor: colors.accent, borderRadius: RADIUS, opacity: authLoading ? 0.55 : pressed ? 0.9 : 1 })}>
-          <Text style={{ color: colors.accentText, fontSize: font.body, fontWeight: '700' }}>{authLoading ? (tab === 'register' ? 'Creating account...' : 'Signing in...') : (tab === 'register' ? 'Create account' : 'Sign in')}</Text>
+          <Text style={{ color: colors.accentText, fontSize: font.body, fontWeight: '700' }}>{authLoading ? (tab === 'register' ? 'Creando cuenta...' : 'Entrando...') : (tab === 'register' ? 'Crear cuenta' : 'Entrar')}</Text>
         </Pressable>
         <Pressable accessibilityRole="link" onPress={() => switchTab(tab === 'register' ? 'login' : 'register')} style={{ minHeight: 32, justifyContent: 'center' }}>
           <Text style={{ color: colors.textMuted, fontSize: font.small }}>
-            {tab === 'register' ? 'Already have an account? ' : 'New to calado? '}
-            <Text style={{ color: colors.accent, fontWeight: '600' }}>{tab === 'register' ? 'Sign in' : 'Create account'}</Text>
+            {tab === 'register' ? '¿Ya tienes cuenta? ' : '¿Nuevo en calado? '}
+            <Text style={{ color: colors.accent, fontWeight: '600' }}>{tab === 'register' ? 'Entrar' : 'Crear cuenta'}</Text>
           </Text>
         </Pressable>
       </View>

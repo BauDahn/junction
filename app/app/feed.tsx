@@ -13,20 +13,20 @@ function EventCard({ event, attending, onToggle, onOpen, demo, investing }: { de
   const hasData = event.participantData === 'cala';
   return (
     <Card style={{ flex: 1 }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`Open ${event.name}`} onPress={onOpen} style={({ pressed }) => ({ height: 160, backgroundColor: colors.accentSoft, opacity: pressed ? 0.92 : 1 })}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`Abrir ${event.name}`} onPress={onOpen} style={({ pressed }) => ({ height: 160, backgroundColor: colors.accentSoft, opacity: pressed ? 0.92 : 1 })}>
         <EventCover event={event} compact />
       </Pressable>
       <View style={{ padding: space.xl, gap: space.md, flex: 1 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel={`Open ${event.name}`} onPress={onOpen} style={{ gap: space.xs }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={`Abrir ${event.name}`} onPress={onOpen} style={{ gap: space.xs }}>
           <Text numberOfLines={1} style={{ fontSize: font.h2, fontWeight: '800', letterSpacing: -0.3, color: colors.text }}>{event.name}</Text>
           <Text style={[{ fontSize: font.small, color: colors.textMuted }, tabularNums]}>{event.date} · {event.city}</Text>
         </Pressable>
         <Text numberOfLines={2} style={{ fontSize: font.small, color: colors.textMuted, lineHeight: 19 }}>{event.slogan}</Text>
-        <Text style={{ fontSize: font.caption, fontWeight: '600', color: hasData ? colors.accent : colors.textMuted }}>{hasData ? demo ? 'Sample catalog (demo) · Organizer attendee list pending' : `${investing ? 'Startup' : 'Investor'} catalog from Cala · Organizer attendee list pending` : 'Organizer attendee list pending'}</Text>
+        <Text style={{ fontSize: font.caption, fontWeight: '600', color: hasData ? colors.accent : colors.textMuted }}>{hasData ? demo ? 'Catálogo de ejemplo (demo) · Falta la lista de inscritos del organizador' : `Catálogo de ${investing ? 'startups' : 'inversores'} de Cala · Falta la lista de inscritos del organizador` : 'Falta la lista de inscritos del organizador'}</Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md, marginTop: 'auto' }}>
-          <ActionButton label={attending ? 'Attending ✓' : '+ Attend'} onPress={onToggle} selected={attending} primary={attending} />
+          <ActionButton label={attending ? 'Asistiré ✓' : '+ Asistiré'} onPress={onToggle} selected={attending} primary={attending} />
           <Pressable accessibilityRole="link" onPress={onOpen} style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: 40 }}>
-            <Text style={{ fontSize: font.small, fontWeight: '700', color: colors.text }}>Open event</Text>
+            <Text style={{ fontSize: font.small, fontWeight: '700', color: colors.text }}>Abrir evento</Text>
             <Feather name="arrow-right" size={14} color={colors.text} />
           </Pressable>
         </View>
@@ -48,12 +48,12 @@ export function EventsList({ scope }: { scope: 'mine' | 'explore' }) {
   return (
     <Page>
       <PageHeader
-        title={scope === 'mine' ? 'Good to see you,' : 'Find your next'}
-        accent={scope === 'mine' ? firstName || undefined : 'room'}
-        subtitle={scope === 'mine' ? 'Open an event to see investor matches based on your profile.' : 'Save events to see investor matches from your profile. Organizer attendee lists are pending.'}
+        title={scope === 'mine' ? 'Qué bien verte,' : 'Encuentra tu próximo'}
+        accent={scope === 'mine' ? firstName || undefined : 'encuentro'}
+        subtitle={scope === 'mine' ? 'Abre un evento para ver con quién encajas según tu perfil.' : 'Guarda eventos para ver con quién encajas. Faltan las listas de inscritos de los organizadores.'}
       />
       <View style={{ maxWidth: 440, marginBottom: space.xl }}>
-        <Input accessibilityLabel="Filter events by name or city" value={query} onChangeText={setQuery} placeholder="Search by name or city" />
+        <Input accessibilityLabel="Filtrar eventos por nombre o ciudad" value={query} onChangeText={setQuery} placeholder="Buscar por nombre o ciudad" />
       </View>
       {filtered.length ? (
         <CardGrid columns={desktop ? 3 : 1}>
@@ -62,7 +62,7 @@ export function EventsList({ scope }: { scope: 'mine' | 'explore' }) {
           ))}
         </CardGrid>
       ) : (
-        <Text style={{ fontSize: font.body, color: colors.textMuted }}>{query ? 'No events match your search.' : scope === 'mine' ? 'You are not attending any events yet.' : 'No events are available right now.'}</Text>
+        <Text style={{ fontSize: font.body, color: colors.textMuted }}>{query ? 'Ningún evento coincide con la búsqueda.' : scope === 'mine' ? 'Aún no tienes eventos.' : 'No hay eventos disponibles ahora mismo.'}</Text>
       )}
     </Page>
   );

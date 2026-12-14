@@ -37,17 +37,17 @@ const mockEnabled = process.env.EXPO_PUBLIC_MOCK === '1';
 const makeSamples = (type: FeedCard['type']): FeedCard[] => [1, 2, 3].map((n) => ({
   id: `sample-${type}-${n}`,
   type,
-  name: type === 'investor' ? `Sample Fund ${['One', 'Two', 'Three'][n - 1]}` : `Sample Startup ${['One', 'Two', 'Three'][n - 1]}`,
-  one_liner: 'Placeholder entry shown only while the backend is offline.',
+  name: type === 'investor' ? `Fondo de ejemplo ${n}` : `Startup de ejemplo ${n}`,
+  one_liner: 'Entrada de ejemplo que solo aparece si el servidor no responde.',
   tags: [], score: 0, confidence: 0,
-  why_match: ['Placeholder sample, not Cala data'], sources: [],
+  why_match: ['Ejemplo, no son datos de Cala'], sources: [],
 }));
 const MOCK_RAISING = makeSamples('investor');
 const MOCK_INVESTING = makeSamples('startup');
 
 export function getMockFeed(
   mode: MatchMode,
-  note = 'Sample data: the backend is offline, so these are placeholders.',
+  note = 'Datos de ejemplo: el servidor no responde.',
 ): FeedResponse {
   return {
     mode,
@@ -69,7 +69,7 @@ export async function getFeed({
 }: GetFeedParams): Promise<FeedResponse> {
   if (isDemo()) return demoFeed(mode);
   if (mockEnabled) {
-    return getMockFeed(mode, 'Sample mode enabled.');
+    return getMockFeed(mode, 'Modo de ejemplo activado.');
   }
 
   const query = new URLSearchParams({
@@ -88,7 +88,7 @@ export async function getFeed({
       const payload = body as { error?: { code?: string; message?: string }; detail?: string } | null;
       throw new ApiError(
         payload?.error?.code ?? 'http_error',
-        payload?.error?.message ?? payload?.detail ?? `Request failed with status ${response.status}.`,
+        payload?.error?.message ?? payload?.detail ?? `La petición ha fallado (${response.status}).`,
         response.status,
       );
     }
@@ -101,7 +101,7 @@ export async function getFeed({
       return getMockFeed(mode);
     }
     throw new Error(
-      err instanceof Error ? err.message : 'Unable to reach the server. Check your connection.',
+      err instanceof Error ? err.message : 'No se ha podido conectar con el servidor. Revisa la conexión.',
     );
   }
 }

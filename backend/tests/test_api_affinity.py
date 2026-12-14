@@ -28,7 +28,7 @@ def test_region_match():
 def test_sector_stage_and_missing_sources():
     c={"id":"1","name":"Fund","type":"investor","rounds":[round_(sector="Fintech",round_type="Seed"),{"sector":"Fintech","round_type":"Seed"}]}
     p=score_candidate({"sectors":["fintech"],"stage":"Seed"},c)
-    assert p["signals"][0]["value"]==1 and "1 of 1" in p["signals"][0]["text"]
+    assert p["signals"][0]["value"]==1 and "1 de 1" in p["signals"][0]["text"]
     assert p["signals"][1]["value"]==1 and p["confidence"]==.5
 
 def test_attrs_requires_sources():
@@ -52,7 +52,7 @@ def test_region_and_ticket_values():
 def test_activity_today_and_startup_latest():
     c={"type":"investor","rounds":[round_(year="2025-03-01",is_lead=True) for _ in range(7)]}
     a=score_candidate({},c,today=date(2026,1,1))["signals"][4]
-    assert a["value"]==1 and a["text"]=="Led 7 and joined 0 rounds since 2024"
+    assert a["value"]==1 and a["text"]=="Ha liderado 7 rondas y participado en 0 más desde 2024"
     s={"type":"startup","rounds":[round_(round_type="Seed",year="2024"),round_(round_type="Series A",year="2025")]}
     assert score_candidate({"stage":"Series A"},s)["signals"][1]["value"]==1
 
@@ -77,14 +77,14 @@ def test_rank_and_calibration():
 def test_catalog_features_as_fallback_and_ai_tags():
     c={"type":"investor","attrs":{"ai_tagged":["sectors"],"industries":["Fintech"],"sources":SRC},"features":{"stages":["Seed"],"amount":{"min":1_000_000,"max":5_000_000},"activity":{"rounds_24m":4,"led_24m":2},"sources":SRC}}
     p=score_candidate({"sectors":["Fintech"],"stage":"Seed","ticket":{"min":2_000_000,"max":3_000_000}},c,today=date(2026,1,1))
-    assert p["signals"][0]["value"]==1 and p["signals"][0]["text"].endswith("(AI-tagged)")
-    assert p["signals"][1]["value"]==1 and p["signals"][1]["text"]=="Invests at Seed"
+    assert p["signals"][0]["value"]==1 and p["signals"][0]["text"].endswith("(etiquetado por IA)")
+    assert p["signals"][1]["value"]==1 and p["signals"][1]["text"]=="Invierte en Seed"
     assert p["signals"][3]["value"]==1
-    assert p["signals"][4]["value"]==.8 and p["signals"][4]["text"]=="Led 2 and joined 2 rounds in the last 24 months"
+    assert p["signals"][4]["value"]==.8 and p["signals"][4]["text"]=="Ha liderado 2 rondas y participado en 2 más en 24 meses"
 
 def test_catalog_stage_miss_and_profile_stage_label_deterministic():
     c={"type":"investor","features":{"stages":["Series B"],"sources":SRC}}
-    assert score_candidate({"stages":["Seed"]},c)["signals"][1]["text"]=="Stage: Series B, outside your target stage"
+    assert score_candidate({"stages":["Seed"]},c)["signals"][1]["text"]=="Etapa: Series B, fuera de tu objetivo"
     rounds=[round_(round_type="Seed"),round_(round_type="Series A")]
     sig=score_candidate({"stages":["Series A","Seed"]},{"type":"investor","rounds":rounds})["signals"][1]
     assert "Series A" in sig["text"]
@@ -92,21 +92,21 @@ def test_catalog_stage_miss_and_profile_stage_label_deterministic():
 def test_feature_stage_ai_tag_and_activity_without_lead():
     c={'type':'startup','attrs':{'ai_tagged':True,'industries':['SaaS'],'sources':SRC},'features':{'stages':['Seed'],'activity':{'rounds_24m':3},'sources':SRC}}
     p=score_candidate({'sectors':['SaaS'],'stage':'Seed'},c)
-    assert p['signals'][0]['text'].endswith('(AI-tagged)')
-    assert p['signals'][1]['text'].endswith('(AI-tagged)')
-    assert p['signals'][4]['text']=='3 rounds in the last 24 months'
+    assert p['signals'][0]['text'].endswith('(etiquetado por IA)')
+    assert p['signals'][1]['text'].endswith('(etiquetado por IA)')
+    assert p['signals'][4]['text']=='3 rondas en los últimos 24 meses'
 
 def test_region_text_uses_canonical_country_or_matched_group():
     investor={"type":"investor","rounds":[round_(location="Finland") ]}
     exact=score_candidate({"regions":["Helsinki"]},investor)["signals"][2]
     group=score_candidate({"regions":["Nordics"]},investor)["signals"][2]
-    assert exact["text"]=="1 of 1 tracked rounds in Finland"
-    assert group["text"]=="1 of 1 tracked rounds in Nordics"
+    assert exact["text"]=="1 de 1 rondas registradas en Finland"
+    assert group["text"]=="1 de 1 rondas registradas en Nordics"
 
 def test_ticket_text_uses_one_value_for_single_amount_range():
     investor={"type":"investor","rounds":[round_(funding_amount="3M")]}
     signal=score_candidate({"ticket":{"min":3_000_000,"max":3_000_000}},investor)["signals"][3]
-    assert signal["text"]=="Typical round size 3M; you are raising 3M"
+    assert signal["text"]=="Ronda típica de 3M; levantas 3M"
 
 
 def test_ticket_bounds_accepts_ranges_and_single_amounts():

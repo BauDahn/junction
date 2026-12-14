@@ -70,14 +70,14 @@ def test_empty_profile_and_catalog_loading_notes(client, monkeypatch):
     session_id = create_session(client, {})
     response = client.get("/api/feed", params={"session_id": session_id})
     assert response.status_code == 200
-    assert "Add your sector" in response.json()["confidence_note"]
+    assert "Añade sector" in response.json()["confidence_note"]
     assert all(item["confidence"] < .5 for item in response.json()["items"])
     backend_app.app.dependency_overrides[route_catalog] = lambda: MemoryCatalog()
     empty = client.get("/api/feed", params={"session_id": session_id}).json()
-    assert "Catalog is still loading." in empty["confidence_note"]
+    assert "El catálogo se está cargando." in empty["confidence_note"]
     backend_app.app.dependency_overrides[route_catalog] = lambda: MemoryCatalog([], {"done": 2, "total": 10})
     partial = client.get("/api/feed", params={"session_id": session_id}).json()
-    assert "Catalog is still loading: 2 of 10 profiled." in partial["confidence_note"]
+    assert "El catálogo se está cargando: 2 de 10 perfiles." in partial["confidence_note"]
 
 
 def test_cursor_pages_without_overlap_and_invalid_cursor(client):
@@ -200,8 +200,8 @@ def test_ai_tagged_tags_and_why_match(client):
     backend_app.app.dependency_overrides[route_catalog] = lambda: MemoryCatalog([tagged])
     session_id = create_session(client, {"sector": "Fintech", "stage": "Seed"})
     item = client.get("/api/feed", params={"session_id": session_id}).json()["items"][0]
-    assert "Fintech (AI-tagged)" in item["tags"]
-    assert any("AI-tagged" in why for why in item["why_match"])
+    assert "Fintech (etiquetado por IA)" in item["tags"]
+    assert any("etiquetado por IA" in why for why in item["why_match"])
 
 
 def test_profile_ticket_range_and_sector_focus_fallback():

@@ -19,7 +19,7 @@ export default function EventWorkspace() {
   const { colors } = useTheme();
   const desktop = useDesktop();
   const { width } = useWindowDimensions();
-  const { mode, myEventIds, toggleMyEvent } = useMode();
+  const { mode, myEventIds, toggleMyEvent, user } = useMode();
   const [response, setResponse] = useState<FeedResponse | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -27,7 +27,7 @@ export default function EventWorkspace() {
     if (!event || event.participantData !== 'cala') return;
     if (!silent) { setLoading(true); setError(''); }
     try { const sessionId = await getOrCreateSessionId(); setResponse(await getFeed({ sessionId, mode, limit: 10, fallbackOnNetworkError: true })); }
-    catch { if (!silent) setError('Matches could not be loaded. Check your connection and try again.'); }
+    catch { if (!silent) setError('No se han podido cargar las coincidencias. Revisa la conexión e inténtalo de nuevo.'); }
     finally { if (!silent) setLoading(false); }
   }, [event, mode]);
   useEffect(() => { setResponse(null); void load(); }, [load]);
@@ -39,19 +39,19 @@ export default function EventWorkspace() {
   useEffect(() => onContextChanged(() => { void load(true); }), [load]);
   const back = (
     <Pressable accessibilityRole="button" onPress={() => router.canGoBack() ? router.back() : router.replace('/feed')} style={{ minHeight: 40, justifyContent: 'center', alignSelf: 'flex-start' }}>
-      <Text style={{ color: colors.accent, fontSize: font.small, fontWeight: '600' }}>← Back to events</Text>
+      <Text style={{ color: colors.accent, fontSize: font.small, fontWeight: '600' }}>← Volver a los eventos</Text>
     </Pressable>
   );
   if (!event) {
     return (
       <Page>
         {back}
-        <PageHeader title="Event not found" />
+        <PageHeader title="Evento no encontrado" />
       </Page>
     );
   }
   const attending = myEventIds.includes(event.id);
-  const title = mode === 'investing' ? 'Recommended startups' : 'Recommended investors';
+  const title = mode === 'investing' ? 'Startups recomendadas' : 'Inversores recomendados';
   const hasData = event.participantData === 'cala';
   const columns = width >= 1100 ? 3 : desktop ? 2 : 1;
   const notice = (heading: string, body: string, accent = false) => (
@@ -68,23 +68,23 @@ export default function EventWorkspace() {
       </View>
       <PageHeader title={event.name} subtitle={event.slogan}>
         <Text style={[{ fontSize: font.small, color: colors.textMuted }, tabularNums]}>{event.date} · {event.venue}, {event.city}</Text>
-        <ActionButton label={attending ? 'Attending ✓' : 'Save event'} onPress={() => toggleMyEvent(event.id)} selected={attending} primary={attending} />
+        <ActionButton label={attending ? 'Asistiré ✓' : 'Guardar evento'} onPress={() => toggleMyEvent(event.id)} selected={attending} primary={attending} />
       </PageHeader>
       <View style={{ gap: space.xs, marginBottom: space.xl, paddingTop: space.xl, borderTopWidth: 1, borderColor: colors.border }}>
         <Text accessibilityRole="header" style={{ fontSize: font.h2, fontWeight: '800', letterSpacing: -0.3, color: colors.text }}>{title}</Text>
-        {hasData ? <Text style={{ fontSize: font.small, color: colors.textMuted, lineHeight: 19, maxWidth: 640 }}>This is a catalog of {mode === 'investing' ? 'startups' : 'funds'} ranked by affinity with your profile. Event attendance is not confirmed; the organizer attendee list is pending.</Text> : null}
-        {response?.items.length && !response.is_sample ? <Text style={{ fontSize: font.caption, color: colors.textMuted, lineHeight: 18, maxWidth: 640 }}>Match score: a weighted average of available sector, stage, region, ticket, recent activity, and graph closeness signals. Missing signals are left out.</Text> : null}
+        {hasData ? <Text style={{ fontSize: font.small, color: colors.textMuted, lineHeight: 19, maxWidth: 640 }}>Es un catálogo de {mode === 'investing' ? 'startups' : 'fondos'} ordenado por afinidad con tu perfil. La asistencia al evento no está confirmada: falta la lista de inscritos del organizador.{user?.demoId ? '' : ' Los datos los proporciona Cala.'}</Text> : null}
+        {response?.items.length && !response.is_sample ? <Text style={{ fontSize: font.caption, color: colors.textMuted, lineHeight: 18, maxWidth: 640 }}>Afinidad (0–100): sector 30 %, etapa 20 %, región 15 %, ticket 15 %, actividad reciente 10 % y cercanía en la red 10 %. Lo que no se sabe no cuenta.{user?.demoId ? ' La demo solo usa las cuatro primeras.' : ''}</Text> : null}
         {response?.confidence_note && !response.is_sample ? <Text style={{ fontSize: font.small, color: colors.textMuted, maxWidth: 640 }}>{response.confidence_note}</Text> : null}
       </View>
-      {!hasData ? notice('Event catalog data unavailable', 'There is no event-specific catalog data for this event yet. Organizer attendee information is pending, so no matches are shown.') : null}
-      {hasData && loading ? <Text style={[{ color: colors.textMuted, fontSize: font.body }, tabularNums]}>Loading matches…</Text> : null}
+      {!hasData ? notice('Sin catálogo para este evento', 'Todavía no hay catálogo de este evento y falta la lista de inscritos del organizador, así que no se muestran coincidencias.') : null}
+      {hasData && loading ? <Text style={[{ color: colors.textMuted, fontSize: font.body }, tabularNums]}>Cargando coincidencias…</Text> : null}
       {hasData && error ? (
         <View style={{ gap: space.md }}>
           <Text style={{ color: colors.textMuted, fontSize: font.body }}>{error}</Text>
-          <ActionButton label="Retry" onPress={() => void load()} />
+          <ActionButton label="Reintentar" onPress={() => void load()} />
         </View>
       ) : null}
-      {response?.is_sample ? notice('Sample data', response.confidence_note ?? '', true) : null}
+      {response?.is_sample ? notice('Datos de ejemplo', response.confidence_note ?? '', true) : null}
       {response?.items.length ? (
         <View style={{ marginTop: response.is_sample ? space.xl : 0 }}>
           <CardGrid columns={columns}>

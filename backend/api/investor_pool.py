@@ -21,7 +21,7 @@ def apply_evidence(result, candidate):
     result["score"] = round(result["score"] * factor)
     if factor < 1:
         signal = {"signal": "evidence", "value": factor, "weight": 0,
-                  "text": f"Based on {deals} tracked deal(s) with Slush attendees; score scaled to {factor:.2f}",
+                  "text": f"Basado en {deals} {'operación registrada' if deals == 1 else 'operaciones registradas'} con empresas del catálogo de Slush; puntuación ajustada a {factor:.2f}",
                   "sources": list((candidate.get("attrs") or {}).get("sources") or [])}
         result["signals"] = list(result.get("signals") or []) + [signal]
         result["why_match"] = list(result.get("why_match") or []) + [dict(signal)]

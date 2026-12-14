@@ -58,7 +58,7 @@ export type EntityDetailResult = {
 };
 
 const REQUEST_TIMEOUT_MS = 30000;
-const CALA_TIMEOUT = () => new ApiError('cala_timeout', 'Cala did not answer in time.', 504);
+const CALA_TIMEOUT = () => new ApiError('cala_timeout', 'Cala no ha respondido a tiempo.', 504);
 
 const baseUrl = (process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8000').replace(/\/$/, '');
 const mockEnabled = process.env.EXPO_PUBLIC_MOCK === '1';
@@ -67,8 +67,8 @@ function findMockEntity(id: string, _mode: EntityMode): EntityDetail | null {
   if (!id.trim().toLowerCase().startsWith('sample-')) return null;
   return {
     id, type: 'investor', name: 'Sample Fund One',
-    description: 'Placeholder entry shown only while the backend is offline.',
-    why_match: [{ signal: 'sample', text: 'Placeholder sample, not Cala data', sources: [] }],
+    description: 'Entrada de ejemplo que solo aparece si el servidor no responde.',
+    why_match: [{ signal: 'sample', text: 'Ejemplo, no son datos de Cala', sources: [] }],
     facts: [], rounds: [], portfolio: [], people: [], loaded_at: '',
   };
 }
@@ -172,7 +172,7 @@ export async function fetchEntityDetail(
 
   if (mockEnabled) {
     if (cleanId.toLowerCase() === 'error') {
-      throw new ApiError('mock_error', 'Could not reach the backend. Check your connection and try again.', 503);
+      throw new ApiError('mock_error', 'No se ha podido conectar con el servidor. Revisa la conexión e inténtalo de nuevo.', 503);
     }
     return { detail: findMockEntity(cleanId, mode), isSample: cleanId.toLowerCase().startsWith('sample-') };
   }
@@ -192,24 +192,24 @@ export async function fetchEntityDetail(
 
     if (response.status === 404) {
       const payload = body as { error?: { code?: string; message?: string }; detail?: string } | null;
-      const msg = payload?.error?.message ?? payload?.detail ?? 'Entity not found.';
+      const msg = payload?.error?.message ?? payload?.detail ?? 'Empresa no encontrada.';
       if (/session/i.test(msg)) {
         throw new ApiError('session_not_found', msg, 404);
       }
-      throw new ApiError(payload?.error?.code ?? 'not_found', 'Cala has no data for this company.', 404);
+      throw new ApiError(payload?.error?.code ?? 'not_found', 'Cala no tiene datos de esta empresa.', 404);
     }
 
     if (!response.ok) {
       const payload = body as { error?: { code?: string; message?: string }; detail?: string } | null;
       throw new ApiError(
         payload?.error?.code ?? 'http_error',
-        payload?.error?.message ?? payload?.detail ?? `Request failed with status ${response.status}.`,
+        payload?.error?.message ?? payload?.detail ?? `La petición ha fallado (${response.status}).`,
         response.status,
       );
     }
 
     if (!body || typeof body !== 'object' || !('name' in body)) {
-      throw new ApiError('invalid_response', 'Received an unexpected response from the server.', response.status);
+      throw new ApiError('invalid_response', 'El servidor ha devuelto una respuesta inesperada.', response.status);
     }
 
     return { detail: normalizeEntityDetail(body), isSample: false };
@@ -224,7 +224,7 @@ export async function fetchEntityDetail(
 
     throw new ApiError(
       'network_error',
-      'Could not reach the backend. Check your connection and try again.',
+      'No se ha podido conectar con el servidor. Revisa la conexión e inténtalo de nuevo.',
       0,
     );
   } finally {

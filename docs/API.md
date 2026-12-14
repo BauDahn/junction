@@ -104,7 +104,7 @@ Each event has its own catalog in Cala (keys `cat:v1:<event_id>:*`, see section 
 
 ## Favorites report in PDF *(draft, 15/11)*
 For users who favorite investors or companies: a PDF with those entities, additional data **from Cala only** (each item with its source), and an action plan proposed by Gemini, clearly separated.
-- `POST /api/favorites/report` with `{entity_ids: [string] (1 to 10, no duplicates), session_id?: string, mode?: raising|investing}` → `200 application/pdf`, `Content-Disposition: attachment; filename="calado-favorites.pdf"`.
+- `POST /api/favorites/report` with `{entity_ids: [string] (1 to 10, no duplicates), session_id?: string, mode?: raising|investing}` → `200 application/pdf`, `Content-Disposition: attachment; filename="calado-favoritos.pdf"`.
 - Each id is loaded by calling the same logic as `GET /api/entities/{id}`: UUID per id when Cala is available, limit of 20 requests/minute and 200/day per client, daily limit per account, negative cache, Cala call cap, and graph cache (an already expanded entity does not call Cala again). Thus the report never makes more Cala calls than ten entity-detail opens.
 - The report requires `Authorization: Bearer <token>` when `CALA_REQUIRE_AUTH=1`, even if all entities are already cached; without a valid token it returns `401 unauthorized`. It also has its own limit of **3 reports per minute and 30 per day per client**; returns `429` with `Retry-After` when reached.
 - With `session_id`, the detail includes `score` and `why_match`, and the session profile is passed to Gemini; without a session there is no score.

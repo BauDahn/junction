@@ -20,7 +20,7 @@ async def action_plan(llm, detail, profile, mode):
     source = build_plan_input(detail, profile, mode)
     perspective = ("The user is a startup seeking investment and the entity is an investor to approach."
                    if mode == "raising" else "The user is an investor and the entity is a startup to evaluate.")
-    system = ("Propose 3 to 5 concrete, actionable steps in English. Each step must be 1 or 2 sentences and anchored "
+    system = ("Propose 3 to 5 concrete, actionable steps in Spanish (Castilian). Each step must be 1 or 2 sentences and anchored "
               "in a specific input fact, citing its name exactly as shown (for example, a portfolio company, a person "
               "and role, a lead investor, round type, sector, or why_match). " + perspective + " "
               "Never invent figures or names absent from the input. If user profile details such as sector, stage, "
@@ -188,7 +188,8 @@ def _limited_rows(items, kind, by_url, sources, limit):
 def _date_label(generated_at):
     try:
         value = generated_at if isinstance(generated_at, datetime) else datetime.fromisoformat(str(generated_at).replace("Z", "+00:00"))
-        return value.strftime("%-d %B %Y")
+        months = "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split()
+        return f"{value.day} de {months[value.month - 1]} de {value.year}"
     except (ValueError, TypeError):
         return str(generated_at)
 
@@ -204,7 +205,7 @@ def _source_list(sources):
 
 def render_pdf(entries, not_included, mode, generated_at, profile=None):
     stamp = _date_label(generated_at)
-    mode_label = {"raising": "Raising (investors to approach)", "investing": "Investing (startups to back)"}.get(mode, mode)
+    mode_label = {"raising": "Buscas inversión (inversores a contactar)", "investing": "Inviertes (startups a valorar)"}.get(mode, mode)
     catalogs = [_source_catalog(entry["detail"]) for entry in entries]
     def refs(item, by_url, sources):
         return " ".join(f'<a href="{_esc(sources[n - 1]["url"])}">[{n}]</a>' for n in _reference_numbers([item], by_url))
@@ -221,36 +222,36 @@ def render_pdf(entries, not_included, mode, generated_at, profile=None):
             elif item:
                 rendered.append(f'<li>{_esc(item)}</li>')
         if len(items or []) > limit:
-            rendered.append(f'<li>and {len(items)-limit} more</li>')
-        return '<ul>'+''.join(rendered)+'</ul>' if rendered else '<p>Not available in Cala</p>'
+            rendered.append(f'<li>y {len(items)-limit} más</li>')
+        return '<ul>'+''.join(rendered)+'</ul>' if rendered else '<p>No disponible en Cala</p>'
     cover_rows=[]
     for index, entry in enumerate(entries):
         d=entry['detail']; why=(d.get('why_match') or [])
         reason=why[0].get('text','') if why and isinstance(why[0],dict) else ''
-        cover_rows.append([_esc(d.get('name') or 'Not available in Cala'), _esc(d.get('type') or 'Not available in Cala'),
+        cover_rows.append([_esc(d.get('name') or 'No disponible en Cala'), _esc(d.get('type') or 'No disponible en Cala'),
                            _esc(d.get('score') if d.get('score') is not None else '—'), _esc(reason or '—'), str(index+2)])
     profile_name = (profile or {}).get('company') or (profile or {}).get('startup') or (profile or {}).get('fund') or (profile or {}).get('name')
-    cover=f'<h1>Favorites report</h1><p>{_esc(stamp)} · Mode: {_esc(mode_label)}</p>'
-    if profile_name: cover+=f'<p>Profile: {_esc(profile_name)}</p>'
-    cover+='<h2>Summary</h2>'+table(['Name','Type','Match','Why it matches','Page'],cover_rows)
-    cover+='<p class="note">Each numbered reference links to its Cala source. Missing information is marked when Cala has no data; Gemini plans use only the Cala data shown.</p>'
+    cover=f'<h1>Informe de favoritos</h1><p>{_esc(stamp)} · Modo: {_esc(mode_label)}</p>'
+    if profile_name: cover+=f'<p>Perfil:  {_esc(profile_name)}</p>'
+    cover+='<h2>Resumen</h2>'+table(['Nombre','Tipo','Afinidad','Por qué encaja','Página'],cover_rows)
+    cover+='<p class="note">Cala proporciona los datos y cada número enlaza a su fuente. Si Cala no tiene un dato, se indica; los planes de Gemini solo usan lo que aquí se muestra.</p>'
     if not_included:
-        cover+='<h3>Not included</h3><ul>'+''.join(f'<li>{_esc(x["id"])}: {_esc(x["reason"])}</li>' for x in not_included)+'</ul>'
+        cover+='<h3>Sin incluir</h3><ul>'+''.join(f'<li>{_esc(x["id"])}: {_esc(x["reason"])}</li>' for x in not_included)+'</ul>'
     stories=[cover]
     for entry,(sources,by_url) in zip(entries,catalogs):
-        d=entry['detail']; name=d.get('name') or 'Not available in Cala'; score=d.get('score')
+        d=entry['detail']; name=d.get('name') or 'No disponible en Cala'; score=d.get('score')
         confidence=d.get('confidence'); empty=not any(d.get(k) for k in ('description','facts','rounds','people','portfolio','why_match'))
-        html_body=f'<div class="entity"><div class="band"><div><h1>{_esc(name)}</h1><p>{_esc(d.get("type") or "Not available in Cala")}</p></div><div class="match">Match {_esc(score if score is not None else "—")}</div></div>'
-        if confidence is not None and confidence < .5: html_body+='<p class="partial">Partial data</p>'
+        html_body=f'<div class="entity"><div class="band"><div><h1>{_esc(name)}</h1><p>{_esc(d.get("type") or "No disponible en Cala")}</p></div><div class="match">Afinidad {_esc(score if score is not None else "—")}</div></div>'
+        if confidence is not None and confidence < .5: html_body+='<p class="partial">Datos parciales</p>'
         if d.get('description'): html_body+=f'<p class="description">{_esc(d["description"])}</p>'
-        if empty: html_body+='<p>No data available in Cala.</p><p>What was tried: '+_esc(d.get('attempted') or d.get('query') or name)+'</p>'
+        if empty: html_body+='<p>Cala no tiene datos.</p><p>Qué se buscó: '+_esc(d.get('attempted') or d.get('query') or name)+'</p>'
         else:
             facts=[]
             for fact in d.get('facts') or []:
                 if isinstance(fact,dict): facts.append([_esc(fact.get('label') or '—'),_esc(fact.get('value') or '—')+' '+refs(fact,by_url,sources)])
-            if facts: html_body+='<h2>At a glance</h2>'+table(['Field','Value'],facts)
+            if facts: html_body+='<h2>En resumen</h2>'+table(['Dato','Valor'],facts)
             reasons=[f'<li>{_esc(x.get("text") or "")} {refs(x,by_url,sources)}</li>' for x in d.get('why_match') or [] if isinstance(x,dict)]
-            if reasons: html_body+='<h2>Why it matches</h2><ul>'+''.join(reasons)+'</ul>'
+            if reasons: html_body+='<h2>Por qué encaja</h2><ul>'+''.join(reasons)+'</ul>'
             rounds=[]
             all_rounds=[]; private_rounds=[]
             for x in d.get('rounds') or []:
@@ -263,21 +264,21 @@ def render_pdf(entries, not_included, mode, generated_at, profile=None):
                 all_rounds.append((x,[ _esc(x.get('date') or '—'),_esc(x.get('round_type') or '—'),_esc(x.get('amount') or '—'),_esc(', '.join(leads) or '—'),_esc(', '.join(investors) or '—')+' '+refs(x,by_url,sources)]))
             all_rounds.sort(key=lambda pair:str(pair[0].get('date') or ''),reverse=True)
             rounds=[row for _,row in all_rounds[:8]]
-            if len(all_rounds)>8: rounds.append([f'and {len(all_rounds)-8} more','','','',''])
+            if len(all_rounds)>8: rounds.append([f'y {len(all_rounds)-8} más','','','',''])
             if private_rounds:
-                rounds.append([f'{len(private_rounds)} round(s) on record in Cala, without public details','','','',refs(private_rounds[0],by_url,sources)])
-            html_body+='<h2>Funding rounds</h2>'+ (table(['Date','Round','Amount','Lead investors','Other investors'],rounds) if rounds else '<p>No detailed funding round data available in Cala.</p>')
-            html_body+='<table class="columns"><tbody><tr><td><h2>Portfolio</h2>'+list_rows(d.get('portfolio'), 'portfolio',by_url,sources)+'</td><td><h2>People</h2>'+list_rows(d.get('people'),'people',by_url,sources)+'</td></tr></tbody></table>'
-        plan='<ol>'+''.join(f'<li>{_esc(s)}</li>' for s in entry.get('plan') or [])+'</ol>' if entry.get('plan') else '<p>Action plan unavailable</p>'
-        html_body+='<table class="plan"><tbody><tr><td><h2>Proposed action plan</h2><p>Generated by Gemini from the Cala data above. Not Cala data.</p>'+plan+'</td></tr></tbody></table>'
+                rounds.append([f'{len(private_rounds)} ronda(s) en Cala sin detalles públicos','','','',refs(private_rounds[0],by_url,sources)])
+            html_body+='<h2>Rondas de inversión</h2>'+ (table(['Fecha','Ronda','Importe','Lideran','Otros inversores'],rounds) if rounds else '<p>Cala no tiene detalle de las rondas.</p>')
+            html_body+='<table class="columns"><tbody><tr><td><h2>Portafolio</h2>'+list_rows(d.get('portfolio'), 'portfolio',by_url,sources)+'</td><td><h2>Equipo</h2>'+list_rows(d.get('people'),'people',by_url,sources)+'</td></tr></tbody></table>'
+        plan='<ol>'+''.join(f'<li>{_esc(s)}</li>' for s in entry.get('plan') or [])+'</ol>' if entry.get('plan') else '<p>Plan de acción no disponible</p>'
+        html_body+='<table class="plan"><tbody><tr><td><h2>Plan de acción propuesto</h2><p>Generado por Gemini a partir de los datos de Cala de arriba. No son datos de Cala.</p>'+plan+'</td></tr></tbody></table>'
         if sources:
             srcrows=[]
             for n,s in enumerate(sources,1):
                 host=urlsplit(s['url']).hostname or s['url']; label=s.get('name') or host
                 date=' — '+_esc(_date_label(s['date'])) if s.get('date') else ''
                 srcrows.append(f'<li><a href="{_esc(s["url"])}">[{n}] {_esc(label if label != host else host)}{date}</a></li>')
-            html_body+='<h2>Sources</h2><ol class="sources">'+''.join(srcrows)+'</ol>'
-        else: html_body+='<h2>Sources</h2><p>Not available in Cala</p>'
+            html_body+='<h2>Fuentes</h2><ol class="sources">'+''.join(srcrows)+'</ol>'
+        else: html_body+='<h2>Fuentes</h2><p>No disponible en Cala</p>'
         html_body+='</div>'; stories.append(html_body)
     css='''@page{size:A4;margin:18mm} body{font:9pt Helvetica,sans-serif;color:#0B1C30} h1{font-size:24pt;margin:0 0 8pt;color:#0B1C30} h2{font-size:13pt;margin:13pt 0 5pt;page-break-after:avoid} h3{font-size:10pt;page-break-after:avoid} p{margin:4pt 0 8pt} a{color:#006CFF;text-decoration:none} table{width:100%;border-collapse:collapse;margin:4pt 0 10pt} thead{display:table-header-group} th{text-align:left;background:#F1F4F8} th,td{border-bottom:.5pt solid #D9DEE8;padding:5pt 4pt;vertical-align:top} tr{page-break-inside:avoid} ul,ol{padding-left:18pt;margin:4pt 0 9pt} li{margin:3pt 0} .band{display:flex;justify-content:space-between;align-items:center;border-bottom:1pt solid #D9DEE8;padding-bottom:8pt}.band h1{font-size:22pt}.band p,.partial{color:#5B6472}.match{border:1pt solid #D9DEE8;padding:10pt;font-size:13pt}.description{color:#5B6472}.columns{display:flex;gap:20pt}.columns section{width:50%}.plan{margin:10pt 0}.plan td{background:#F1F6FF;border:1pt solid #D9DEE8;padding:8pt}.plan h2{margin-top:0}.sources{font-size:8pt;columns:2}.note{color:#5B6472;margin-top:14pt}'''
     content=fitz.Rect(51,51,544,785)
@@ -293,8 +294,8 @@ def render_pdf(entries, not_included, mode, generated_at, profile=None):
         page_number+=1; fixed=list(row); fixed[-1]=str(page_number); corrected.append(fixed)
         page_number+=page_count(entity_body)-1
     if corrected:
-        cover=cover.replace(table(['Name','Type','Match','Why it matches','Page'],cover_rows),
-                            table(['Name','Type','Match','Why it matches','Page'],corrected))
+        cover=cover.replace(table(['Nombre','Tipo','Afinidad','Por qué encaja','Página'],cover_rows),
+                            table(['Nombre','Tipo','Afinidad','Por qué encaja','Página'],corrected))
         stories[0]=cover
     out=BytesIO(); writer=fitz.DocumentWriter(out); page_rect=fitz.Rect(0,0,595,842)
     for body in stories:
@@ -304,16 +305,16 @@ def render_pdf(entries, not_included, mode, generated_at, profile=None):
             if not more: break
     writer.close(); doc=fitz.open(stream=out.getvalue(),filetype='pdf'); total=len(doc)
     for n,page in enumerate(doc,1):
-        page.insert_text((51,24),'calado · Favorites report',fontsize=8,fontname='helv',color=(0,0.424,1))
-        page.insert_text((51,823),'Cala is the data provider · Action plans: Gemini',fontsize=8,fontname='helv',color=(.35,.39,.45))
-        page.insert_text((440,823),f'Page {n} of {total}',fontsize=8,fontname='helv',color=(.35,.39,.45))
+        page.insert_text((51,24),'calado · Informe de favoritos',fontsize=8,fontname='helv',color=(0,0.424,1))
+        page.insert_text((51,823),'Datos: Cala · Planes de acción: Gemini',fontsize=8,fontname='helv',color=(.35,.39,.45))
+        page.insert_text((440,823),f'Página {n} de {total}',fontsize=8,fontname='helv',color=(.35,.39,.45))
     # DocumentWriter currently drops HTML link annotations, so restore links on
     # the compact source titles after layout, where their final positions are known.
     for sources,_ in catalogs:
         for number,source in enumerate(sources,1):
             linked=False
             for page in doc:
-                heads=page.search_for('Sources')
+                heads=page.search_for('Fuentes')
                 markers=[rect for rect in page.search_for(f'[{number}]') if heads and rect.y0 > heads[0].y0]
                 if markers:
                     page.insert_link({'kind':fitz.LINK_URI,'from':markers[-1],'uri':source['url']})

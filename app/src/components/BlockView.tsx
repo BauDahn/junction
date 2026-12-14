@@ -6,24 +6,24 @@ import { font, radius, space, tabularNums, useTheme, type Colors } from '../them
 const SOURCE_RANKS = ['FILING', 'PRIMARY', 'PRESS', 'AGGREGATOR'] as const;
 
 const VERDICT_LABELS: Record<ClaimVerdict, string> = {
-  confirmed: 'Confirmed',
-  partially_confirmed: 'Partially confirmed',
-  contradicted: 'Contradicted',
-  no_data: 'No data',
+  confirmed: 'Confirmado',
+  partially_confirmed: 'Confirmado en parte',
+  contradicted: 'Contradicho',
+  no_data: 'Sin datos',
 };
 
 const FIELD_LABELS: Record<string, string> = {
   startup_name: 'Startup',
-  one_liner: 'One-liner',
+  one_liner: 'En una frase',
   sector: 'Sector',
-  stage: 'Stage',
-  location: 'Location',
-  target_customers: 'Target customers',
-  raising_amount: 'Raising amount',
-  raising_round: 'Round',
-  competitors: 'Competitors',
-  interests: 'Interests',
-  role: 'Role',
+  stage: 'Etapa',
+  location: 'Ubicación',
+  target_customers: 'Clientes objetivo',
+  raising_amount: 'Cantidad que levanta',
+  raising_round: 'Ronda',
+  competitors: 'Competidores',
+  interests: 'Intereses',
+  role: 'Rol',
 };
 
 function host(url: string): string {
@@ -64,7 +64,7 @@ function Sources({
   if (!sources?.length) return null;
   return (
     <View style={s.sources}>
-      <Text style={s.sectionMicro}>Sources</Text>
+      <Text style={s.sectionMicro}>Fuentes</Text>
       {sources.map((source, index) => {
         const domain = source.url ? host(source.url) : '';
         const rank =
@@ -75,7 +75,7 @@ function Sources({
           <Pressable
             key={`${source.url}-${index}`}
             accessibilityRole="link"
-            accessibilityLabel={`Source: ${source.name}`}
+            accessibilityLabel={`Fuente: ${source.name}`}
             onPress={() => {
               if (source.url) void Linking.openURL(source.url);
             }}
@@ -101,7 +101,7 @@ function QueryCall({ call, s }: { call: CalaCall; s: Styles }) {
   return (
     <View style={s.query}>
       <Pressable accessibilityRole="button" onPress={() => setOpen((prev) => !prev)}>
-        <Text style={s.queryToggle}>{open ? 'Hide Cala query' : 'Show Cala query'}</Text>
+        <Text style={s.queryToggle}>{open ? 'Ocultar consulta a Cala' : 'Ver consulta a Cala'}</Text>
       </Pressable>
       {open ? (
         <Text selectable style={s.queryText}>
@@ -152,8 +152,8 @@ function TableBlock({
   const focus = block.focus_rows?.filter((i) => i >= 0 && i < block.rows.length) ?? [];
   const visible = all || !focus.length ? block.rows.map((_, i) => i) : focus;
   const hasRowSources = Boolean(block.row_sources?.some((rs) => rs && rs.length > 0));
-  const columns = hasRowSources ? [...block.columns, 'Sources'] : block.columns;
-  const title = block.title === 'Datos de Cala' ? 'Cala data' : block.title;
+  const columns = hasRowSources ? [...block.columns, 'Fuentes'] : block.columns;
+  const title = block.title === 'Cala data' ? 'Datos de Cala' : block.title;
 
   return (
     <>
@@ -204,12 +204,12 @@ function TableBlock({
           </ScrollView>
         </View>
       ) : (
-        <Text style={s.muted}>No rows returned.</Text>
+        <Text style={s.muted}>Sin resultados.</Text>
       )}
       {focus.length > 0 && focus.length < block.rows.length ? (
         <Pressable accessibilityRole="button" onPress={() => setAll((prev) => !prev)}>
           <Text style={s.more}>
-            {all ? 'Show less' : `Show all (${block.rows.length})`}
+            {all ? 'Ver menos' : `Ver todo (${block.rows.length})`}
           </Text>
         </Pressable>
       ) : null}
@@ -284,7 +284,7 @@ export default function BlockView({
                 },
               ]}
             >
-              Verdict · {VERDICT_LABELS[block.verdict] ?? block.verdict}
+              Veredicto · {VERDICT_LABELS[block.verdict] ?? block.verdict}
             </Text>
           </View>
           <Text style={s.quote}>“{block.claim}”</Text>
@@ -294,7 +294,7 @@ export default function BlockView({
         </>
       ) : block.type === 'profile_update' ? (
         <>
-          <Text style={s.title}>Profile updated</Text>
+          <Text style={s.title}>Perfil actualizado</Text>
           <View style={s.kvList}>
             {Object.entries(block.changes).map(([key, value]) => (
               <View key={key} style={s.kvRow}>
@@ -306,8 +306,8 @@ export default function BlockView({
         </>
       ) : block.type === 'not_found' ? (
         <>
-          <Text style={s.title}>{block.title || 'No data found in Cala'}</Text>
-          <Text style={s.sectionMicro}>Checked in Cala</Text>
+          <Text style={s.title}>{block.title || 'Cala no tiene datos'}</Text>
+          <Text style={s.sectionMicro}>Consultado en Cala</Text>
           <View style={s.kvList}>
             {block.tried.map((call, i) => (
               <View key={`${call.tool}-${i}`} style={s.triedRow}>
