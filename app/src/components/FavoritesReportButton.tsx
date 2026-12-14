@@ -15,6 +15,7 @@ export function FavoritesReportButton() {
   const [notice, setNotice] = useState('');
 
   if (favoriteInvestorIds.length === 0) return null;
+  if (user?.demoId) return <Text style={[styles.muted, styles.container]}>The PDF report needs an account: it is built from live Cala data.</Text>;
 
   const downloadReport = async () => {
     if (loading) return;

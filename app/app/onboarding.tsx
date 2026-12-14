@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Platform, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMode, type MatchMode } from '../src/mode';
+import { DEMO_PROFILES } from '../src/demo';
 import { font, space, useTheme } from '../src/theme';
 import Logo from '../src/ui/Logo';
 
@@ -15,7 +16,7 @@ const TOP_BAR = 56;
 
 export default function OnboardingScreen() {
   const { colors } = useTheme();
-  const { loginWithCredentials, registerWithCredentials, authLoading, sessionExpired } = useMode();
+  const { loginWithCredentials, registerWithCredentials, authLoading, sessionExpired, startDemo } = useMode();
   const router = useRouter();
   const params = useLocalSearchParams<{ tab?: string }>();
   const { width } = useWindowDimensions();
@@ -85,6 +86,22 @@ export default function OnboardingScreen() {
     </View>
   );
 
+  const demo = (
+    <View style={{ gap: space.sm, paddingBottom: space.xl, borderBottomWidth: 1, borderColor: colors.border }}>
+      <Text accessibilityRole="header" style={{ color: colors.text, fontSize: font.body, fontWeight: '700' }}>Try the demo, no account needed</Text>
+      <Text style={{ color: colors.textMuted, fontSize: font.caption }}>Pick a ready-made profile. Its companies and figures are fictional sample data.</Text>
+      {DEMO_PROFILES.map((profile) => (
+        <Pressable key={profile.id} accessibilityRole="button" accessibilityLabel={`Try the demo as ${profile.company}`} disabled={authLoading} onPress={() => void startDemo(profile.id).then(() => router.replace('/feed'))} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md, borderWidth: 1, borderRadius: RADIUS, borderColor: colors.border, paddingVertical: space.md, paddingHorizontal: space.lg, opacity: pressed ? 0.8 : 1 })}>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={{ color: colors.text, fontSize: font.body, fontWeight: '700' }}>{profile.company} <Text style={{ color: colors.textMuted, fontSize: font.small, fontWeight: '600' }}>· {profile.role === 'investor' ? 'Investor' : 'Raiser'}</Text></Text>
+            <Text style={{ color: colors.textMuted, fontSize: font.small, lineHeight: 18 }}>{profile.summary}</Text>
+          </View>
+          <Text style={{ color: colors.accent, fontSize: font.small, fontWeight: '700' }}>Try →</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+
   const intro = (
     <View style={{ flex: desktop ? 42 : undefined, gap: space.xl, minWidth: 0 }}>
       <View style={{ gap: space.md }}>
@@ -95,6 +112,7 @@ export default function OnboardingScreen() {
           {tab === 'register' ? 'The investors and startups worth your time at the event, with sources.' : 'Welcome back. Pick up where you left off.'}
         </Text>
       </View>
+      {desktop ? null : demo}
       {tab === 'register' ? (
         <View style={{ gap: space.sm }}>
           <Text style={{ color: colors.text, fontSize: font.caption, fontWeight: '600' }}>Your role</Text>
@@ -117,6 +135,7 @@ export default function OnboardingScreen() {
 
   const form = (
     <View style={{ flex: desktop ? 58 : undefined, gap: space.lg, minWidth: 0 }}>
+      {desktop ? demo : null}
       {tab === 'register' ? pair(<>
         {field('name', 'Full name', name, setName, 'Your full name', { autoCapitalize: 'words' })}
         {field('company', 'Startup or fund name', company, setCompany, 'Your startup or fund', { autoCapitalize: 'words' })}

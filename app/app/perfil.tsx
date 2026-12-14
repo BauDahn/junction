@@ -96,7 +96,7 @@ export default function PerfilScreen() {
                 setSaved(true);
                 setTimeout(() => setSaved(false), 2500);
               }} style={styles.primaryButton}><Text style={styles.primaryButtonText}>{saved ? 'Profile saved' : 'Save profile'}</Text></Pressable>
-              <Pressable accessibilityRole="button" onPress={async () => { await logout(); router.replace('/onboarding' as never); }} style={styles.secondaryButton}><Text style={styles.buttonText}>Sign out</Text></Pressable>
+              <Pressable accessibilityRole="button" onPress={async () => { await logout(); router.replace('/onboarding' as never); }} style={styles.secondaryButton}><Text style={styles.buttonText}>{user?.demoId ? 'Exit demo' : 'Sign out'}</Text></Pressable>
             </View>
           </View>
           <View style={styles.block}>

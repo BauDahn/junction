@@ -1,6 +1,7 @@
 import { ApiError, type MobileFile, type Profile } from './index';
 import { authFetch } from './auth';
 import { emitContextChanged } from '../contextEvents';
+import { activeDemoProfile, demoContext, isDemo, setDemoContext } from '../demo';
 
 export const UNDERSTOOD_KEYS = [
   'sector_focus',
@@ -142,7 +143,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 async function withFallback<T>(remote: () => Promise<T>, fallback: () => Promise<T>): Promise<T> {
-  if (mockEnabled) return fallback();
+  if (mockEnabled || isDemo()) return fallback();
   try {
     return await remote();
   } catch (err) {
@@ -165,6 +166,17 @@ const demoWait = () => new Promise((resolve) => setTimeout(resolve, 220));
 function getDemoState(sessionId: string): MockSessionState {
   const existing = demoSessions.get(sessionId);
   if (existing) return existing;
+
+  const demo = activeDemoProfile();
+  if (demo) {
+    const state: MockSessionState = {
+      profile: { startup_name: demo.company, one_liner: demo.summary, sector: demo.sectors[0], stage: demo.stages[0], location: demo.regions[0], competitors: [], facts: [], updated_at: new Date().toISOString() },
+      understood: { sector_focus: [...demo.sectors], target_stage: [...demo.stages], target_round_size: [], geography: [...demo.regions], seeking: [] },
+      sources: [],
+    };
+    demoSessions.set(sessionId, state);
+    return state;
+  }
 
   const initial: MockSessionState = {
     profile: {
@@ -455,6 +467,7 @@ export async function addContextNote(
       await demoWait();
       const state = getDemoState(sessionId);
       applyTextSignals(state, cleanText);
+      if (isDemo()) setDemoContext(`${demoContext()}\n${cleanText}`);
       const source: ContextSource = {
         id: `demo-note-${Date.now()}`,
         kind: 'note',

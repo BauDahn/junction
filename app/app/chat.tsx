@@ -14,6 +14,7 @@ import {
 import { Link } from 'expo-router';
 import { RecordingPresets, requestRecordingPermissionsAsync, useAudioRecorder } from 'expo-audio';
 import { getOrCreateSessionId, resetSessionId } from '../src/session';
+import { isDemo } from '../src/demo';
 import {
   ApiError,
   listMessages,
@@ -323,7 +324,7 @@ export default function ChatScreen() {
     >
       <View style={s.frame}>
         <View style={s.header}>
-          <Text style={s.subtitle}>Every fact and figure is grounded in Cala sources.</Text>
+          <Text style={s.subtitle}>{isDemo() ? 'Demo: answers come from fictional sample data.' : 'Every fact and figure is grounded in Cala sources.'}</Text>
         </View>
 
         {loading ? (
@@ -359,7 +360,7 @@ export default function ChatScreen() {
               <View style={s.emptyWrap}>
                 <Text style={s.emptyTitle}>Ask about investors, rounds, or claims</Text>
                 <Text style={s.emptyBody}>
-                  Answers pull structured records and citations directly from Cala.
+                  {isDemo() ? 'Answers come from fictional sample data.' : 'Answers pull structured records and citations directly from Cala.'}
                 </Text>
               </View>
             }
